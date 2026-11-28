@@ -11,10 +11,10 @@ Addon.TameableAbilities = {
     { spell_id = 17255, rank = 2, pet_level = 8, training_cost = 4, learn_id = 17262, npc_ids = { 1133, 2000, 254589, 118, 1555, 2960, 268530, 834, 1132, 1195, 1765, 2001, 256492, 833, 7319, 1693, 442, 3461, 210107, 270693 } },
     { spell_id = 17256, rank = 3, pet_level = 16, training_cost = 7, learn_id = 17263, npc_ids = { 1923, 4005, 1185, 505, 3823, 5053, 2350, 4006, 14266, 2172, 3653, 569, 11921, 2476, 521, 616, 4824, 14279 } },
     { spell_id = 17257, rank = 4, pet_level = 24, training_cost = 10, learn_id = 17264, npc_ids = { 2349, 628, 1112, 1258, 2089, 4887, 2348, 4825, 574, 3825, 3821, 2408, 14223 } },
-    { spell_id = 17258, rank = 5, pet_level = 32, training_cost = 13, learn_id = 17265, npc_ids = { 2563, 4143, 2565, 2727, 4341, 4413, 4396, 4411, 2753, 4344, 4412 } },
-    { spell_id = 17259, rank = 6, pet_level = 40, training_cost = 17, learn_id = 17266, npc_ids = { 14233, 769, 4345, 5286, 1087, 4400, 5356, 8211, 263380, 4841, 13599, 8762, 8959, 14339 } },
+    { spell_id = 17258, rank = 5, pet_level = 32, training_cost = 13, learn_id = 17265, npc_ids = { 2563, 266862, 4143, 2565, 2727, 4341, 4413, 4396, 4411, 259267, 2753, 4344, 4412, 258522, 268831 } },
+    { spell_id = 17259, rank = 6, pet_level = 40, training_cost = 17, learn_id = 17266, npc_ids = { 14233, 769, 4345, 5286, 1087, 4400, 5356, 8211, 263380, 263615, 4841, 13599, 8762, 8959, 14339 } },
     { spell_id = 17260, rank = 7, pet_level = 48, training_cost = 21, learn_id = 17267, npc_ids = { 8277, 2505, 2681, 3581, 8933, 8213, 8961, 6585, 1817, 1824 } },
-    { spell_id = 17261, rank = 8, pet_level = 56, training_cost = 25, learn_id = 17268, npc_ids = { 9696, 11370, 272392 } }
+    { spell_id = 17261, rank = 8, pet_level = 56, training_cost = 25, learn_id = 17268, npc_ids = { 9696, 11370, 249225, 272392 } }
   } },
   ["charge"] = { name = "Charge", learned_by = { "Boar" }, unique = true, ranks = {
     { spell_id = 7371, rank = 1, pet_level = 1, training_cost = 5, learn_id = 7370, npc_ids = { 1984, 3098, 1985, 3099, 708, 2966, 2954, 113, 1125, 1126, 390, 524, 1127, 3100, 330, 1689, 119, 1190, 3225 } },
@@ -29,7 +29,7 @@ Addon.TameableAbilities = {
     { spell_id = 16828, rank = 2, pet_level = 8, training_cost = 4, learn_id = 2981, npc_ids = { 822, 1997, 254588, 3108, 3127, 250927, 276111, 276189, 1778, 1961, 2163, 5823, 1130, 2232 } },
     { spell_id = 16829, rank = 3, pet_level = 16, training_cost = 7, learn_id = 2982, npc_ids = { 1189, 1216, 6788, 3619, 3812, 1225, 2351, 3809, 4821, 4822 } },
     { spell_id = 16830, rank = 4, pet_level = 24, training_cost = 10, learn_id = 3667, npc_ids = { 3810, 4823, 4140, 4696, 12037 } },
-    { spell_id = 16831, rank = 5, pet_level = 32, training_cost = 13, learn_id = 2975, npc_ids = { 4697, 5937, 7022 } },
+    { spell_id = 16831, rank = 5, pet_level = 32, training_cost = 13, learn_id = 2975, npc_ids = { 4697, 5937, 263343, 259269, 7022 } },
     { spell_id = 16832, rank = 6, pet_level = 40, training_cost = 17, learn_id = 2976, npc_ids = { 5422, 922, 5268, 731, 1088, 5352 } },
     { spell_id = 3010, rank = 7, pet_level = 48, training_cost = 21, learn_id = 2977, npc_ids = { 5274, 8958, 7099, 14344, 14343, 7444, 8301, 9695, 1816 } },
     { spell_id = 3009, rank = 8, pet_level = 56, training_cost = 25, learn_id = 3666, npc_ids = { 7445, 7456 } }
@@ -38,23 +38,23 @@ Addon.TameableAbilities = {
     { spell_id = 1742, rank = 1, pet_level = 5, training_cost = 8, learn_id = 1747, npc_ids = { 3121, 1199, 1553, 2042, 251245, 3035, 2957, 253282, 3068, 276198, 2070, 2321, 3246 } },
     { spell_id = 1753, rank = 2, pet_level = 15, training_cost = 10, learn_id = 1748, npc_ids = { 3245, 2323, 2237, 2384, 4067 } },
     { spell_id = 1754, rank = 3, pet_level = 25, training_cost = 12, learn_id = 1749, npc_ids = { 4126, 2385, 681, 683, 4538, 736, 4425, 4539 } },
-    { spell_id = 1755, rank = 4, pet_level = 35, training_cost = 14, learn_id = 1750, npc_ids = { 3241, 2731, 4725, 2732, 4861, 259054 } },
+    { spell_id = 1755, rank = 4, pet_level = 35, training_cost = 14, learn_id = 1750, npc_ids = { 3241, 2731, 4725, 259055, 2732, 4861, 259054 } },
     { spell_id = 1756, rank = 5, pet_level = 45, training_cost = 16, learn_id = 1751, npc_ids = { 2522, 8927, 8600, 8601 } },
     { spell_id = 16697, rank = 6, pet_level = 55, training_cost = 18, learn_id = 16698, npc_ids = { 7430, 8602, 268231 } }
   } },
   ["dash"] = { name = "Dash", learned_by = { "Bear", "Boar", "Cat", "Crab", "Crocolisk", "Fox", "Gorilla", "Hyena", "Raptor", "Scorpid", "Spider", "Tallstrider", "Turtle", "Wolf" }, ranks = {
     { spell_id = 23099, rank = 1, pet_level = 30, training_cost = 15, learn_id = 23100, npc_ids = { 4724, 682, 976, 4304, 4688, 2727, 4950, 767, 729, 2728, 2850, 4662, 4725, 2729 } },
-    { spell_id = 23109, rank = 2, pet_level = 40, training_cost = 20, learn_id = 23111, npc_ids = { 5425, 728, 2734, 5286, 263315, 1713, 2730, 8211, 8208, 5426, 2926, 5427 } },
+    { spell_id = 23109, rank = 2, pet_level = 40, training_cost = 20, learn_id = 23111, npc_ids = { 5425, 728, 2734, 5286, 263315, 1713, 2730, 8211, 8208, 5426, 2926, 5427, 249493 } },
     { spell_id = 23110, rank = 3, pet_level = 50, training_cost = 25, learn_id = 23112, npc_ids = { 2681, 8303, 8300, 9416, 7055, 9696, 11365, 10200, 7433, 7432, 15067 } }
   } },
   ["demoralizing-screech"] = { name = "Demoralizing Screech", learned_by = { "Carrion Bird" }, unique = true, ranks = {
     { spell_id = 24423, rank = 1, pet_level = 8, training_cost = 10, learn_id = 24424, npc_ids = { 2971, 154 } },
-    { spell_id = 24577, rank = 2, pet_level = 24, training_cost = 15, learn_id = 24580, npc_ids = { 4158, 4694 } },
+    { spell_id = 24577, rank = 2, pet_level = 24, training_cost = 15, learn_id = 24580, npc_ids = { 4158, 4694, 213795, 222243 } },
     { spell_id = 24578, rank = 3, pet_level = 48, training_cost = 20, learn_id = 24581, npc_ids = { 1809 } },
     { spell_id = 24579, rank = 4, pet_level = 56, training_cost = 25, learn_id = 24582 }
   } },
   ["dismember"] = { name = "Dismember", learned_by = { "Crocolisk" }, unique = true, ranks = {
-    { spell_id = 1264758, rank = 1, pet_level = 12, training_cost = 1, learn_id = 1264937, npc_ids = { 1693, 270693, 1417 } },
+    { spell_id = 1264758, rank = 1, pet_level = 12, training_cost = 1, learn_id = 1264937, npc_ids = { 1693, 270693, 1417, 1400 } },
     { spell_id = 1264927, rank = 2, pet_level = 24, training_cost = 1, learn_id = 1264939, npc_ids = { 1150, 1151 } },
     { spell_id = 1264929, rank = 3, pet_level = 36, training_cost = 1, learn_id = 1264970, npc_ids = { 4342, 259046, 263380 } },
     { spell_id = 1264930, rank = 4, pet_level = 48, training_cost = 1, learn_id = 1264971 },
@@ -62,8 +62,8 @@ Addon.TameableAbilities = {
   } },
   ["dive"] = { name = "Dive", learned_by = { "Bat", "Bird of Prey", "Carrion Bird", "Wind Serpent" }, ranks = {
     { spell_id = 23145, rank = 1, pet_level = 30, training_cost = 15, learn_id = 23146, npc_ids = { 4538, 2578, 4425, 4539, 2579, 6013, 4693, 4861, 4346, 4347, 4348 } },
-    { spell_id = 23147, rank = 2, pet_level = 40, training_cost = 20, learn_id = 23149, npc_ids = { 5428, 5307, 5429, 5308, 8207, 5430, 7097, 5349 } },
-    { spell_id = 23148, rank = 3, pet_level = 50, training_cost = 25, learn_id = 23150, npc_ids = { 1809, 5708, 7099, 8927, 7098, 8299, 14343, 8600, 7455, 2931 } }
+    { spell_id = 23147, rank = 2, pet_level = 40, training_cost = 20, learn_id = 23149, npc_ids = { 5428, 5307, 5429, 222243, 5308, 8207, 5430, 7097, 5349 } },
+    { spell_id = 23148, rank = 3, pet_level = 50, training_cost = 25, learn_id = 23150, npc_ids = { 1809, 5708, 7099, 8927, 7098, 8299, 14343, 8600, 7455, 2931, 272401 } }
   } },
   ["dust-cloud"] = { name = "Dust Cloud", learned_by = { "Tallstrider" }, unique = true, ranks = {
     { spell_id = 1265899, rank = 1, pet_level = 12, training_cost = 0, learn_id = 1265907, npc_ids = { 3246, 2172 } },
@@ -88,7 +88,7 @@ Addon.TameableAbilities = {
     { spell_id = 24604, rank = 1, pet_level = 10, training_cost = 10, learn_id = 24609, npc_ids = { 1765, 833, 274300, 12431, 10644 } },
     { spell_id = 24605, rank = 2, pet_level = 24, training_cost = 15, learn_id = 24608, npc_ids = { 1258, 3825, 2729, 5287, 2925 } },
     { spell_id = 24603, rank = 3, pet_level = 40, training_cost = 20, learn_id = 24607, npc_ids = { 5286, 5356, 2924, 8959, 14339 } },
-    { spell_id = 24597, rank = 4, pet_level = 56, training_cost = 25, learn_id = 24599, npc_ids = { 9696 } }
+    { spell_id = 24597, rank = 4, pet_level = 56, training_cost = 25, learn_id = 24599, npc_ids = { 9696, 249225 } }
   } },
   ["great-stamina"] = { name = "Great Stamina", learned_by = {}, passive = true, trainer = true, ranks = {
     { spell_id = 4187, rank = 1, pet_level = 1, training_cost = 5, trainer_cost = 10, learn_id = 4195 },
@@ -117,7 +117,7 @@ Addon.TameableAbilities = {
     { spell_id = 25009, rank = 3, pet_level = 24, training_cost = 10, learn_id = 25014, npc_ids = { 3472, 4117, 4118, 4119 } },
     { spell_id = 25010, rank = 4, pet_level = 36, training_cost = 15, learn_id = 25015, npc_ids = { 5307, 5308, 4347, 4348 } },
     { spell_id = 25011, rank = 5, pet_level = 48, training_cost = 20, learn_id = 25016, npc_ids = { 269057, 5291, 5349, 8336, 5708 } },
-    { spell_id = 25012, rank = 6, pet_level = 60, training_cost = 25, learn_id = 25017, npc_ids = { 11357, 11359 } }
+    { spell_id = 25012, rank = 6, pet_level = 60, training_cost = 25, learn_id = 25017, npc_ids = { 11357, 272401, 11359 } }
   } },
   ["mine"] = { name = "Mine!", learned_by = { "Bird of Prey" }, unique = true, ranks = {
     { spell_id = 1265054, rank = 1, pet_level = 10, training_cost = 0, learn_id = 1265059, npc_ids = { 270298, 276101, 270196 } },
@@ -153,15 +153,15 @@ Addon.TameableAbilities = {
   } },
   ["prowl"] = { name = "Prowl", learned_by = { "Cat" }, unique = true, ranks = {
     { spell_id = 24450, rank = 1, pet_level = 30, training_cost = 15, learn_id = 24451, npc_ids = { 2406, 2731, 684, 768 } },
-    { spell_id = 24452, rank = 2, pet_level = 40, training_cost = 20, learn_id = 24454, npc_ids = { 2734, 1713, 731 } },
+    { spell_id = 24452, rank = 2, pet_level = 40, training_cost = 20, learn_id = 24454, npc_ids = { 2734, 1713, 731, 249493 } },
     { spell_id = 24453, rank = 3, pet_level = 50, training_cost = 25, learn_id = 24455, npc_ids = { 2522, 268231, 7432, 15067 } }
   } },
   ["savage-rend"] = { name = "Savage Rend", learned_by = { "Raptor" }, unique = true, ranks = {
     { spell_id = 1265065, rank = 1, pet_level = 12, training_cost = 0, learn_id = 1265831, npc_ids = { 3255 } },
-    { spell_id = 1265066, rank = 2, pet_level = 24, training_cost = 0, learn_id = 1265833, npc_ids = { 1015, 1016, 1018, 855 } },
+    { spell_id = 1265066, rank = 2, pet_level = 24, training_cost = 0, learn_id = 1265833, npc_ids = { 1015, 1016, 1023, 1018, 1019, 855, 856 } },
     { spell_id = 1265067, rank = 3, pet_level = 36, training_cost = 0, learn_id = 1265834, npc_ids = { 854, 4355, 687 } },
     { spell_id = 1265068, rank = 4, pet_level = 48, training_cost = 0, learn_id = 1265835 },
-    { spell_id = 1265069, rank = 5, pet_level = 60, training_cost = 0, learn_id = 1265836 }
+    { spell_id = 1265069, rank = 5, pet_level = 60, training_cost = 0, learn_id = 1265836, npc_ids = { 6508 } }
   } },
   ["scorpid-poison"] = { name = "Scorpid Poison", learned_by = { "Scorpid" }, unique = true, ranks = {
     { spell_id = 24640, rank = 1, pet_level = 8, training_cost = 10, learn_id = 24641, npc_ids = { 3127, 3226, 5823, 3250, 3252 } },
@@ -176,7 +176,7 @@ Addon.TameableAbilities = {
     { spell_id = 24507, rank = 4, pet_level = 40, training_cost = 90, trainer_cost = 7200, learn_id = 24516 }
   } },
   ["shell-shield"] = { name = "Shell Shield", learned_by = { "Turtle" }, unique = true, ranks = {
-    { spell_id = 26064, rank = 1, pet_level = 20, training_cost = 15, learn_id = 26065, npc_ids = { 3653, 4824, 4887, 4825, 2408, 14223, 8213 } }
+    { spell_id = 26064, rank = 1, pet_level = 20, training_cost = 15, learn_id = 26065, npc_ids = { 3653, 4824, 4887, 4825, 2408, 14223, 263615, 8213 } }
   } },
   ["sonic-blast"] = { name = "Sonic Blast", learned_by = { "Bat" }, unique = true, ranks = {
     { spell_id = 1264478, rank = 1, pet_level = 12, training_cost = 1, learn_id = 1264483, npc_ids = { 277882 } },
@@ -189,14 +189,14 @@ Addon.TameableAbilities = {
     { spell_id = 1264494, rank = 1, pet_level = 12, training_cost = 0, learn_id = 1264727, npc_ids = { 1797, 1188, 259388, 12432 } },
     { spell_id = 1264497, rank = 2, pet_level = 24, training_cost = 0, learn_id = 1264729, npc_ids = { 2356, 271334, 14280, 12037 } },
     { spell_id = 1264498, rank = 3, pet_level = 36, training_cost = 0, learn_id = 1264730, npc_ids = { 5268, 5272 } },
-    { spell_id = 1264501, rank = 4, pet_level = 48, training_cost = 0, learn_id = 1264731, npc_ids = { 8958, 244530 } },
+    { spell_id = 1264501, rank = 4, pet_level = 48, training_cost = 0, learn_id = 1264731, npc_ids = { 8958, 244525, 244530 } },
     { spell_id = 1264502, rank = 5, pet_level = 60, training_cost = 0, learn_id = 1264732 }
   } },
   ["tendon-rip"] = { name = "Tendon Rip", learned_by = { "Hyena" }, unique = true, ranks = {
     { spell_id = 1265038, rank = 1, pet_level = 12, training_cost = 0, learn_id = 1265043, npc_ids = { 4127, 4129 } },
-    { spell_id = 1265039, rank = 2, pet_level = 24, training_cost = 0, learn_id = 1265045, npc_ids = { 4248, 4249 } },
+    { spell_id = 1265039, rank = 2, pet_level = 24, training_cost = 0, learn_id = 1265045, npc_ids = { 4248, 4249, 4548 } },
     { spell_id = 1265040, rank = 3, pet_level = 36, training_cost = 0, learn_id = 1265046, npc_ids = { 4690, 5426 } },
-    { spell_id = 1265041, rank = 4, pet_level = 48, training_cost = 0, learn_id = 1265047 },
+    { spell_id = 1265041, rank = 4, pet_level = 48, training_cost = 0, learn_id = 1265047, npc_ids = { 5985 } },
     { spell_id = 1265042, rank = 5, pet_level = 60, training_cost = 0, learn_id = 1265048 }
   } },
   ["thunderstomp"] = { name = "Thunderstomp", learned_by = { "Gorilla" }, unique = true, ranks = {

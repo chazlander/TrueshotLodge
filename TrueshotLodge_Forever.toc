@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: TrueshotLodge
 ## Author: Chazlander
-## Version: 1.60.1.47
+## Version: 1.60.1.48
 ## Notes: The hunter's field guide to every tameable beast in WoW Forever: what each one teaches, where to find it, its look and the pet trainers.
 ## SavedVariables: TrueshotLodgeDB, TrueshotLodgeCollected
 ## IconTexture: Interface\AddOns\TrueshotLodge\media\logo
@@ -22,6 +22,7 @@ data\Families.lua
 data\NPCs.lua
 data\Trainers.lua
 data\Looks.lua
+data\Changelog.lua
 
 # General
 src\_init.lua
@@ -57,3 +58,5 @@ src\ui\tab-looks.lua
 src\ui\tab-help.lua
 src\ui\tab-stable.lua
 src\ui\tab-pet.lua
+src\ui\tab-home.lua
+src\ui\options-panel.lua

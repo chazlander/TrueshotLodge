@@ -8,18 +8,12 @@ local function IsHunterFamily(family)
   return Addon.TameableFamilies ~= nil and Addon.TameableFamilies[family] ~= nil
 end
 
--- Pet family id (CreatureFamily.db2) for an English family name, from the generated family data.
-local function GetFamilyId(family)
-  local info = Addon.TameableFamilies and Addon.TameableFamilies[family]
-  return info and info.id
-end
-
-local TITLE = Colors.Primary(Addon.TITLE)
 local R, G, B = unpack(Colors.TextRGB)
 local format = string.format
 
--- The lines under a creature's or a pet's tooltip are gathered first and added only when there is at least one (each
--- line can be turned off in Options, Tooltips), so a tooltip with every line off gets no TrueshotLodge heading either.
+-- The lines under a creature's or a pet's tooltip (each can be turned off in Options, Tooltips). Every line carries
+-- its own color (defaulting to the text color) so the Options preview can draw the same data without a real
+-- tooltip object (Window:RenderTooltipPreview, src/ui/tab-options.lua).
 local function NewLines()
   local lines = {}
   -- A line with a label (indented) and a value, the value in the text color unless given one.
@@ -28,16 +22,14 @@ local function NewLines()
     lines[#lines + 1] = { label = "  " .. label, value = value, r = r or R, g = g or G, b = b or B }
   end
   -- A line on its own (an ability).
-  function lines.addText(field, text)
+  function lines.addText(field, text, r, g, b)
     if not Addon:TooltipShows(field) then return end
-    lines[#lines + 1] = { text = "  " .. text }
+    lines[#lines + 1] = { text = "  " .. text, r = r or R, g = g or G, b = b or B }
   end
   function lines.into(tooltip)
-    if #lines == 0 then return end
-    tooltip:AddLine(TITLE)
     for _, line in ipairs(lines) do
       if line.text then
-        tooltip:AddLine(line.text, R, G, B)
+        tooltip:AddLine(line.text, line.r, line.g, line.b)
       else
         tooltip:AddDoubleLine(line.label, line.value, nil, nil, nil, line.r, line.g, line.b)
       end
@@ -46,12 +38,10 @@ local function NewLines()
   return lines
 end
 
--- The family (with id) and attack speed lines.
+-- The family and attack speed lines.
 local function AddInfoLines(lines, unit, family)
   if family then
-    local familyId = GetFamilyId(family)
-    local label = Addon:FamilyLabel(family)
-    lines.add("family", L.FAMILY, familyId and format("%s (%d)", label, familyId) or label)
+    lines.add("family", L.FAMILY, Addon:FamilyLabel(family))
   end
 
   -- The speed may be a "secret" value, which can't be compared or used in
@@ -69,21 +59,21 @@ local function AddInfoLines(lines, unit, family)
   end
 end
 
--- A creature a TrueshotLodge hunter has tamed: "Tamed" with the green dot after it (as in the window's creature lists),
--- and the day and who, when they sent their name.
+-- A creature a TrueshotLodge hunter has tamed: just the day (the green dot goes on the name line itself, see
+-- MarkTamedName below).
 local function AddTamedLine(lines, npc)
   if Addon:NPCMark(npc) ~= "tamed" then return end
-  local by = type(npc.tamed_by) == "string" and npc.tamed_by ~= "" and npc.tamed_by or nil
-  lines.add("tamed", ("%s |T%s:12:12:0:0|t"):format(L.TAMED, Addon.GREEN_DOT),
-    by and L.TAMED_DATE_BY:format(npc.tamed, by) or npc.tamed)
+  lines.add("tamed", L.TAMED, npc.tamed)
 end
 
--- The wild creature a tamed pet came from, when the npc id in the pet's GUID is one the addon knows. (On this
--- client every hunter pet carries the same id, 165189, which is no creature in the data, so nothing is shown
--- for those.)
-local function AddOriginLine(lines, id, npc)
-  if not npc then return end
-  lines.add("origin", L.ORIGIN, ("%s (%s)"):format(npc.name, id))
+-- The green dot the window's own creature lists use (pin-helper.lua, tab-pet.lua), added to the tooltip's own name
+-- line (the game's, not ours) for a creature a TrueshotLodge hunter has tamed. Its own line (Options, Tooltips),
+-- separate from the Tamed date (AddTamedLine).
+local function MarkTamedName(tooltip, npc)
+  if Addon:NPCMark(npc) ~= "tamed" or not Addon:TooltipShows("tamed_dot") then return end
+  local nameLine = tooltip.GetName and _G[tooltip:GetName() .. "TextLeft1"]
+  if not nameLine then return end
+  nameLine:SetText(("%s |T%s:12:12:0:0|t"):format(nameLine:GetText() or "", Addon.GREEN_DOT))
 end
 
 local function AddAbilityLines(lines, npc)
@@ -117,7 +107,6 @@ local function OnTooltipSetUnit(self, data)
     if not (family and IsHunterFamily(family)) then return end
 
     AddInfoLines(lines, unit, family)
-    AddOriginLine(lines, id, npc)
     lines.add("tameable", L.TAMEABLE, L.ALREADY_OWNED)
     if npc then AddAbilityLines(lines, npc) end
     return lines.into(self)
@@ -137,13 +126,45 @@ local function OnTooltipSetUnit(self, data)
   Addon:Debug("tooltip: npc found", id, npc.name)
 
   AddInfoLines(lines, unit, family or npc.family)
-  AddTamedLine(lines, npc)
+  MarkTamedName(self, npc)
   -- The game refused to tame it (the website's red Not tameable badge).
   if npc.not_tameable then
     lines.add("tameable", L.TAMEABLE, L.TAME_CHECK_NOT_TAMEABLE, Colors.Bad:GetRGB())
   end
+  AddTamedLine(lines, npc)
   AddAbilityLines(lines, npc)
   lines.into(self)
+end
+
+-- The Tooltips options' live preview (Window:RenderTooltipPreview, src/ui/tab-options.lua): fixed sample text, not
+-- real game data, so every line can be shown regardless of what is tamed or targeted. Built the same way the real
+-- tooltips are (NewLines, Addon:TooltipShows), so a checkbox there updates this immediately, same as the real thing.
+-- Returns the sample name line and the lines table itself, rather than writing into a real tooltip object: a cloned
+-- GameTooltip-type frame does not reliably render as a plain child frame on this client, so the preview draws these
+-- by hand (Window:RenderTooltipPreview), the same way Helpers.TipLine never clones GameTooltip either -- it always
+-- uses the single global one.
+function Addon:PreviewNPCTooltip()
+  local lines = NewLines()
+  lines.add("family", L.FAMILY, L.TOOLTIP_PREVIEW_FAMILY)
+  lines.add("speed", L.ATTACK_SPEED, "2.00")
+  lines.add("tameable", L.TAMEABLE, L.YES)
+  lines.add("tamed", L.TAMED, "2026-01-15")
+  -- Icon and state color, exactly as Addon:TaughtLines builds the real ones -- one Complete (known), one Available
+  -- (not yet), so the preview shows both.
+  lines.addText("abilities", ("|T%s:0|t %s"):format("Interface\\Icons\\Ability_Racial_Cannibalize",
+    Colors.Complete(("Bite (%s 3)"):format(L.RANK))))
+  lines.addText("abilities", ("|T%s:0|t %s"):format("Interface\\Icons\\Ability_Rogue_Sprint",
+    Colors.Available(("Dash (%s 1)"):format(L.RANK))))
+  -- The name line's own green dot (MarkTamedName), its own line now, separate from Tamed's date.
+  local dot = Addon:TooltipShows("tamed_dot") and (" |T%s:12:12:0:0|t"):format(Addon.GREEN_DOT) or ""
+  return L.TOOLTIP_PREVIEW_NPC .. dot, lines
+end
+
+function Addon:PreviewAbilityTooltip()
+  local lines = NewLines()
+  lines.add("pet_level", L.REQUIRED_PET_LEVEL, 10)
+  lines.add("training", L.TRAINING_COST, 5)
+  return L.TOOLTIP_PREVIEW_ABILITY, lines
 end
 
 -- Pet Ability Tooltips: under a pet ability's own tooltip (the spellbook, the pet bar, Beast Training, a chat link, the

@@ -90,6 +90,8 @@ local TABS = {
     refresh = "RefreshOptions", details = "UpdateOptionDetails", selection = "selectedOption" },
   { key = "HELP", label = L.HELP, title = L.HELP, icon = "Interface\\Icons\\INV_Misc_QuestionMark", noSideTab = true,
     refresh = "RefreshHelp", details = "UpdateHelpDetails", selection = "selectedHelp" },
+  -- No side tab: the window's own icon (top left, Window:CreatePortrait) opens it.
+  { key = "HOME", label = L.HOME, title = L.HOME, icon = Addon.ICON, noSideTab = true, refresh = "RefreshHome" },
   -- No side tab either: a creature's name opens its profile (tab-pet.lua).
   { key = "PET", label = L.PET_PROFILE, title = L.PET_PROFILE, icon = "Interface\\Icons\\Ability_Hunter_BeastTaming", noSideTab = true,
     refresh = "RefreshPetProfile" },
@@ -183,16 +185,31 @@ local BADGE_PORTRAIT = true
 local BADGE_SCALE = 1.2 -- the target against the round portrait's size
 local BADGE_PAD = 1.15 -- media/logo.tga's room around the target for its shadow (.tools/build/make_logo_icons.py)
 
+-- The window's own icon, top left: clicking it opens Home (the banner and this version's changelog, tab-home.lua),
+-- the same corner other addons' logos open an about page from.
+local function OpenHome()
+  Addon:GetModule("UI"):ShowSection("HOME")
+end
+
 function Window:CreatePortrait(frame)
   frame:SetPortraitToAsset(Addon.ICON)
-  if not BADGE_PORTRAIT then return end
+  if not BADGE_PORTRAIT then
+    local container = frame.PortraitContainer
+    local portrait = (container and container.portrait) or frame.portrait
+    if portrait then
+      local clickable = container or portrait
+      clickable:EnableMouse(true)
+      clickable:SetScript("OnMouseUp", OpenHome)
+    end
+    return
+  end
   local container = frame.PortraitContainer
   local portrait = (container and container.portrait) or frame.portrait
   if not portrait then return end
 
   local size = portrait:GetWidth()
   if not size or size <= 0 then size = 60 end
-  local badge = CreateFrame("Frame", nil, frame)
+  local badge = CreateFrame("Button", nil, frame)
   badge:SetSize(size * BADGE_SCALE * BADGE_PAD, size * BADGE_SCALE * BADGE_PAD)
   badge:SetPoint("CENTER", portrait, "CENTER")
   -- Above the border art and anything the template layers over the corner.
@@ -204,6 +221,19 @@ function Window:CreatePortrait(frame)
   texture:SetAllPoints()
   texture:SetTexture(Addon.LOGO)
   self.badge = badge
+
+  local highlight = badge:CreateTexture(nil, "HIGHLIGHT")
+  highlight:SetAllPoints()
+  highlight:SetTexture(Addon.LOGO)
+  highlight:SetBlendMode("ADD")
+  highlight:SetAlpha(0.35)
+  badge:SetScript("OnClick", OpenHome)
+  badge:SetScript("OnEnter", function(this)
+    GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
+    GameTooltip:SetText(L.HOME)
+    GameTooltip:Show()
+  end)
+  badge:SetScript("OnLeave", GameTooltip_Hide)
 
   -- No ring: hide the round portrait and give the border the plain corner of a frame without a portrait.
   local ring = container or portrait
@@ -279,8 +309,16 @@ function Window:Create()
   self:CreateDetails(frame)
   self:CreateStable(frame)
   self:CreatePetProfile(frame)
+  self:CreateHome(frame)
 
-  self.tab = self:Sticky() and self:KnownTab(DB.global.last_tab) or "UNIQUE"
+  -- The first time this version is seen (a fresh install too), Home leads with the changelog instead of wherever
+  -- Sticky Selections would otherwise reopen -- once only: from the next login on, it is a tab like any other.
+  if DB.global.last_seen_version ~= Addon.VERSION then
+    DB.global.last_seen_version = Addon.VERSION
+    self.tab = "HOME"
+  else
+    self.tab = self:Sticky() and self:KnownTab(DB.global.last_tab) or "UNIQUE"
+  end
   self.expanded = {} -- ability -> true for headers the player opened
   self:UpdateTabs()
 end
@@ -496,14 +534,20 @@ function Window:UpdateTabs()
   -- Stable and the pet profile fill the window beside the side tabs; the other tabs use the list and the details.
   -- Database Search has no list of its own (its filters are the dropdown bar instead, tab-search.lua): the list
   -- stays hidden and the details pane widens to the full window, as if the list were never there.
-  local stable, profile, fullWidth = self.tab == "STABLE", self.tab == "PET", self.tab == "SEARCHTOP"
+  local stable, profile, home, fullWidth = self.tab == "STABLE", self.tab == "PET", self.tab == "HOME", self.tab == "SEARCHTOP"
   self.stable:SetShown(stable)
   if self.profile then self.profile:SetShown(profile) end
-  self.list:SetShown(not (stable or profile or fullWidth))
+  if self.home then self.home:SetShown(home) end
+  self.list:SetShown(not (stable or profile or home or fullWidth))
   self.details:ClearAllPoints()
-  if stable or profile then
+  if stable or profile or home then
     self.details:Hide()
-    self.headerCount:SetText("")
+    if home then
+      local version, date = Addon.ChangelogVersion or Addon.VERSION, Addon.ChangelogDate
+      self.headerCount:SetText(date and L.HOME_VERSION:format(version, date) or version)
+    else
+      self.headerCount:SetText("")
+    end
   elseif fullWidth then
     self.details:SetPoint("TOPLEFT", self.frame, "TOPLEFT", 5, -72)
     self.details:SetPoint("BOTTOMRIGHT", -5, 5)
@@ -834,10 +878,12 @@ end
 -- Shows the filter buttons that apply to the current tab (each in its place), grey while off, red and glowing while on.
 function Window:UpdateFilterButtons()
   if not self.filterButtons then return end
+  local anyShown = false
   for _, button in ipairs(self.filterButtons) do
     local filter = button.filter
     local shown = filter.tabs[self.tab] == true
     button:SetShown(shown)
+    if shown then anyShown = true end
     if shown then
       local usable = self:FilterUsable(filter)
       local on = DB.global[filter.key] == true and usable
@@ -855,6 +901,7 @@ function Window:UpdateFilterButtons()
       ShowGlow(button, false)
     end
   end
+  if self.filterGroup then self.filterGroup:SetShown(anyShown) end
 end
 
 -- The list rows are shared by every tab: what one tab adds to a row (the Collected Data tab's small NEW badge and

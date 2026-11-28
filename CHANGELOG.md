@@ -1,5 +1,31 @@
 # Changelog
 
+## [1.60.1.48] - 2026-11-28
+
+- TrueshotLodge now has a page under Game Menu, Options, AddOns: a short one with an Open Options button that opens
+  the addon's own Options tab.
+- Clicking the window's own icon (top left) opens a new Home page: the TrueshotLodge banner and this version's
+  changelog.
+- Pet Tooltips and Pet Ability Tooltips (Options, Tooltips) now show a live preview: turn a line on or off and see
+  it change right there, with sample text standing in for a real creature or ability.
+- Tab sizing: a Tab Size slider (Options, Visual) makes the side tabs larger or smaller, next to UI Scale.
+- A creature's tooltip is tidier: no more "TrueshotLodge" heading, no family id number, and Tameable moved up a row.
+  Tamed now shows just the day; the green dot on the name has its own line (Tamed (dot)), so either can be turned
+  off on its own. Origin (the wild creature a tamed pet came from) is gone.
+- The Tooltips preview's sample ability lines now show an icon and the same known/available color the real ones do.
+- Data since 1.60.1.47:
+  - 47 new tames (491 in all)
+  - 0 new creatures (820 in all)
+  - 36 new sightings
+  - 26 new ability tames
+  - 1 new attack speed
+  - 0 new levels
+  - 0 new zones
+
+**Still missing** (as of this release):
+
+- 111 of 805 creatures have no known attack speed, 79 no level and 65 no zone (145 have no map points)
+
 ## [1.60.1.47] - 2026-11-24
 
 - A creature's tooltip now shows when a TrueshotLodge hunter has tamed it: "Tamed" with the green dot, the day and

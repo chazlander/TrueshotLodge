@@ -38,6 +38,7 @@ local defaults = {
     receive_shared = false, -- add the entries other TrueshotLodge users share to the collected data
     share_peers = {}, -- name -> { first, last }: the TrueshotLodge users heard from, whispered each update (src/share.lua)
     ui_scale = 1, -- the window's scale (UI Scale on the Options tab), 0.5 to 1.5
+    tab_scale = 0.9, -- the side tabs' own scale (Tab Size on the Options tab), 0.6 to 1.3
     filter_by_level = false,
     filter_by_faction = false,
     zone_filter = false, -- the Zone Filter checkbox in the window's title bar (src/ui/zone-filter.lua)
@@ -94,7 +95,8 @@ function DB:Initialize()
   if saved.char[charKey] == nil and oldKey ~= charKey and type(saved.char[oldKey]) == "table" then
     saved.char[charKey], saved.char[oldKey] = saved.char[oldKey], nil
   end
-  if type(saved.char[charKey]) ~= "table" then saved.char[charKey] = {} end
+  local isNewCharacter = type(saved.char[charKey]) ~= "table" -- not an existing or migrated one
+  if isNewCharacter then saved.char[charKey] = {} end
 
   -- The collected data: its own saved variable. What an earlier version kept in the settings is moved over once.
   local collected = _G.TrueshotLodgeCollected
@@ -110,6 +112,11 @@ function DB:Initialize()
   ApplyDefaults(saved.global, defaults.global)
   ApplyDefaults(saved.char[charKey], defaults.char)
   ApplyDefaults(collected, defaults.collected)
+
+  -- The Collected Data tab means little before you have anything in it (Collect Mode is on by default, so it would
+  -- otherwise show from the very first login): hidden until you turn Collect Mode on or off yourself for the first
+  -- time (Options, or /tsl debug collect), a brand new character only -- an existing one's own choice is left alone.
+  if isNewCharacter then saved.char[charKey].tab_hidden.COLLECTOR = true end
 
   -- The ranks the hunter has learned (trained, trained_ids) are never cleared: a hunter cannot unlearn a Beast Training
   -- rank, so the list only grows (src/training.lua). (1.60.1.40 cleared it once, when it switched to what Beast Training

@@ -1,6 +1,7 @@
 local _, Addon = ...
 local Colors = Addon:GetModule("Colors")
 local DB = Addon:GetModule("DB")
+local Helpers = Addon:GetModule("Helpers")
 local L = Addon:GetModule("Locale")
 local Window = Addon:GetModule("Window")
 
@@ -47,6 +48,8 @@ local function Groups()
     { key = "options:visual", name = L.VISUAL, settings = {
       { key = "ui_scale", label = L.UI_SCALE, description = L.UI_SCALE_TOOLTIP, icon = "Interface\\Icons\\INV_Misc_Spyglass_02",
         kind = "scale" },
+      { key = "tab_scale", label = L.TAB_SIZE, description = L.TAB_SIZE_TOOLTIP, icon = "Interface\\Icons\\INV_Misc_Spyglass_02",
+        kind = "tabscale" },
       { key = "tab_order", label = L.TAB_ORDER, description = L.RESET_TAB_ORDER_TOOLTIP, icon = "Interface\\Icons\\INV_Misc_Gear_01",
         kind = "taborder" },
     } },
@@ -55,6 +58,7 @@ local function Groups()
         function() return DB.global.collect == true end,
         function(value)
           DB.global.collect = value
+          DB.char.tab_hidden.COLLECTOR = nil -- a new character's default (db.lua); your own choice from here on
           Addon:GetModule("Collector"):SetEnabled(value)
           Window:OnCollectChanged() -- the Collected Data tab appears and disappears with it
         end),
@@ -99,6 +103,8 @@ local function StateText(setting)
     return on and L.ON or L.OFF, Colors.State[on and "Available" or "Unavailable"]
   elseif setting.kind == "scale" then
     return ("%d%%"):format(math.floor(Window:SavedScale() * 100 + 0.5)), Colors.State.Default
+  elseif setting.kind == "tabscale" then
+    return ("%d%%"):format(math.floor(Window:SavedTabScale() * 100 + 0.5)), Colors.State.Default
   elseif setting.kind == "status" then
     local on = setting.get()
     return on and L.INTEGRATION_DETECTED or L.INTEGRATION_NOT_FOUND, Colors.State[on and "Available" or "Unavailable"]
@@ -210,6 +216,9 @@ function Window:GetOptionControls()
   controls.Slider = self:CreateScaleSlider(controls, function() self:RefreshOptions() end)
   if controls.Slider then controls.Slider:SetPoint("TOPLEFT", 0, -4) end
 
+  controls.TabScaleSlider = self:CreateTabScaleSlider(controls, function() self:RefreshOptions() end)
+  if controls.TabScaleSlider then controls.TabScaleSlider:SetPoint("TOPLEFT", 0, -4) end
+
   local reset = CreateFrame("Button", nil, controls, "UIPanelButtonTemplate")
   reset:SetHeight(22)
   reset:SetPoint("TOPLEFT", 0, -2) -- (across the whole pane: the controls reach its right edge)
@@ -218,8 +227,8 @@ function Window:GetOptionControls()
   reset:SetScript("OnClick", function() self:ResetTabOrder() end)
   controls.Reset = reset
 
-  -- Tab Organization: a checkbox per side tab to show or hide it, in two columns under the reset button (Collected Data
-  -- is not among them: Collect Mode shows it).
+  -- Tab Organization: a checkbox per side tab to show or hide it, in two columns under the reset button (Collected
+  -- Data's own checkbox only matters while Collect Mode is on; see OrganizableTabs).
   local tabChecks = CreateFrame("Frame", nil, controls)
   tabChecks:SetPoint("TOPLEFT", reset, "BOTTOMLEFT", 0, -14)
   tabChecks:SetPoint("TOPRIGHT", reset, "BOTTOMRIGHT", 0, -14)
@@ -303,6 +312,7 @@ function Window:GetOptionControls()
           if PlaySound and SOUNDKIT then PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON) end
           DB.global.tooltip_off = DB.global.tooltip_off or {}
           DB.global.tooltip_off[this.field] = not this:GetChecked() or nil
+          self:RefreshOptions() -- rebuilds the preview below (controls.Preview) with the line now on or off
         end)
         fieldChecks.boxes[i] = box
       end
@@ -314,12 +324,83 @@ function Window:GetOptionControls()
       box:Show()
     end
     for i = #fields + 1, #fieldChecks.boxes do fieldChecks.boxes[i]:Hide() end
+    -- A real height (not fieldChecks's own nominal 10px), so the preview tooltip below it (controls.Preview) lands
+    -- clear of however many rows of checkboxes this option has.
+    fieldChecks:SetHeight(20 + math.ceil(#fields / 2) * 26)
     fieldChecks:Show()
   end
   controls.FieldChecks = fieldChecks
 
+  -- The Tooltips options' live preview: drawn by hand (Window:RenderTooltipPreview below) from the same line data
+  -- the real tooltip uses (Addon:TooltipShows), rather than a cloned GameTooltip -- a GameTooltip-type frame that
+  -- isn't THE global GameTooltip doesn't reliably render as a plain child frame on this client (Helpers.TipLine
+  -- never clones one either; it always uses the single global GameTooltip). Ticking a line's checkbox above updates
+  -- it immediately, since both read the same Addon:TooltipShows. PREVIEW_BUILDERS below picks which sample tooltip
+  -- a setting shows (nil: no preview, e.g. every other options row).
+  local preview = Helpers.CreatePanel(controls)
+  preview.Name = Helpers.NewText(preview, "GameFontNormal")
+  preview.Name:SetPoint("TOPLEFT", 8, -8)
+  preview.rows = {}
+  controls.Preview = preview
+
+  local previewHeading = Helpers.NewText(controls, "GameFontNormal")
+  previewHeading:SetPoint("TOPLEFT", fieldChecks, "BOTTOMLEFT", -4, -12)
+  previewHeading:SetText(L.TOOLTIP_PREVIEW)
+  controls.PreviewHeading = previewHeading
+
+  preview:SetPoint("TOPLEFT", previewHeading, "BOTTOMLEFT", 4, -6)
+  preview:SetPoint("RIGHT", controls, "RIGHT")
+
   self.optionControls = controls
   return controls
+end
+
+-- Which sample tooltip a setting's Preview shows (Addon:PreviewNPCTooltip/PreviewAbilityTooltip, tooltips.lua); keyed
+-- by the setting's own key, like Addon.TOOLTIP_FIELDS is. Every other setting shows no preview.
+local PREVIEW_BUILDERS = {
+  npc_tooltips = function() return Addon:PreviewNPCTooltip() end,
+  ability_tooltips = function() return Addon:PreviewAbilityTooltip() end,
+}
+
+local PREVIEW_LINE_HEIGHT = 14
+
+-- Draws `lines` (Addon:PreviewNPCTooltip/PreviewAbilityTooltip's NewLines() data) into `preview` by hand: a sample
+-- unit/ability name (with its own green dot when tamed, MarkTamedName), then each line, a row of FontStrings reused
+-- and hidden/shown as the count changes.
+function Window:RenderTooltipPreview(preview, name, lines)
+  preview.Name:SetText(name)
+
+  local y = -(preview.Name:GetStringHeight() + 16)
+  for i, line in ipairs(lines) do
+    local row = preview.rows[i]
+    if not row then
+      row = { Left = Helpers.NewText(preview, "GameFontNormalSmall"), Right = Helpers.NewText(preview, "GameFontNormalSmall", "RIGHT") }
+      preview.rows[i] = row
+    end
+    row.Left:ClearAllPoints()
+    row.Left:SetPoint("TOPLEFT", preview, "TOPLEFT", 8, y)
+    row.Right:ClearAllPoints()
+    row.Right:SetPoint("TOPRIGHT", preview, "TOPRIGHT", -8, y)
+    if line.text then
+      row.Left:SetPoint("TOPRIGHT", preview, "TOPRIGHT", -8, y) -- a single line spans the row, like AddLine
+      row.Left:SetText(line.text)
+      row.Left:SetTextColor(line.r, line.g, line.b)
+      row.Right:SetText("")
+    else
+      row.Left:SetText(line.label)
+      row.Left:SetTextColor(1, 1, 1)
+      row.Right:SetText(line.value)
+      row.Right:SetTextColor(line.r, line.g, line.b)
+    end
+    row.Left:Show()
+    row.Right:Show()
+    y = y - PREVIEW_LINE_HEIGHT
+  end
+  for i = #lines + 1, #preview.rows do
+    preview.rows[i].Left:Hide()
+    preview.rows[i].Right:Hide()
+  end
+  preview:SetHeight(-y + 8)
 end
 
 function Window:UpdateOptionDetails()
@@ -358,6 +439,10 @@ function Window:UpdateOptionDetails()
     controls.Slider:SetShown(setting.kind == "scale")
     if setting.kind == "scale" then controls.Slider:SetValue(self:SavedScale()) end
   end
+  if controls.TabScaleSlider then
+    controls.TabScaleSlider:SetShown(setting.kind == "tabscale")
+    if setting.kind == "tabscale" then controls.TabScaleSlider:SetValue(self:SavedTabScale()) end
+  end
   controls.Reset:SetShown(setting.kind == "taborder")
   controls.TabChecks:SetShown(setting.kind == "taborder")
   controls.DebugChecks:SetShown(setting.key == "debug")
@@ -365,6 +450,15 @@ function Window:UpdateOptionDetails()
     controls.FieldChecks.ShowFields(setting.fields, setting.get() and true or false)
   else
     controls.FieldChecks:Hide()
+  end
+  -- No preview while the setting itself is off: the real tooltip would show nothing either.
+  local buildPreview = PREVIEW_BUILDERS[setting.key]
+  local showPreview = buildPreview ~= nil and setting.get() and true or false
+  controls.PreviewHeading:SetShown(showPreview)
+  controls.Preview:SetShown(showPreview)
+  if showPreview then
+    local name, lines = buildPreview()
+    self:RenderTooltipPreview(controls.Preview, name, lines)
   end
   if setting.key == "debug" then
     for _, box in ipairs(controls.DebugChecks.boxes) do

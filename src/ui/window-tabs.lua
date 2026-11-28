@@ -15,14 +15,61 @@ local TABS = Window.TABS
 -- The order is saved for the character (`DB.char.tab_order`). The tabs are placed by slot, not chained to each other,
 -- so a tab that is hidden (Collected Data without Collect Mode) leaves no gap wherever it sits.
 local TAB_GAP = 2 -- the space between tabs
--- The tabs' size against the template's (90%). Their offsets are in their own scale, so the column shrinks with them.
-local TAB_SCALE = 0.9
+-- The tabs' size against the template's own, saved as DB.global.tab_scale (Tab Size, Options tab): their offsets are
+-- in their own scale, so the column shrinks and grows with them.
+local MIN_TAB_SCALE, MAX_TAB_SCALE, TAB_SCALE_STEP = 0.6, 1.3, 0.05
 -- Both columns start at the bottom of the header band, where the panes begin (72 under the window's top, just under
 -- the logo): the first tab's offset, in the tabs' own scale.
 local PANES_TOP = 72
-local TAB_TOP = -PANES_TOP / TAB_SCALE
 local leftNudge = 4 -- the left column moved this much toward the window (the art does not sit at the frame's edge)
 local DRAG_DELAY = 0.4 -- seconds the button is held before the tab lifts
+
+-- The saved Tab Size, kept within the slider's range.
+function Window:SavedTabScale()
+  local scale = tonumber(DB.global.tab_scale) or 0.9
+  return math.min(MAX_TAB_SCALE, math.max(MIN_TAB_SCALE, scale))
+end
+
+-- Re-scales the side tabs in place and lays them out again (the Tab Size slider, Options tab).
+function Window:ApplyTabScale(scale)
+  if not self.tabs then return end
+  for _, tab in ipairs(self.tabs) do tab:SetScale(scale) end
+  local height = self.tabs[1]:GetHeight()
+  self.tabStep = (height and height > 0 and height or 56) + TAB_GAP
+  self:LayoutTabs()
+end
+
+-- Tab Size: a slider with steppers, inside `parent` (the Options tab places it), the same pattern as UI Scale
+-- (Window:CreateScaleSlider).
+function Window:CreateTabScaleSlider(parent, changed)
+  if not MinimalSliderWithSteppersMixin then return nil end
+  local slider = CreateFrame("Frame", nil, parent, "MinimalSliderWithSteppersTemplate")
+  slider:SetWidth(240)
+
+  local percent = function(value) return ("%d%%"):format(math.floor(value * 100 + 0.5)) end
+  slider:Init(self:SavedTabScale(), MIN_TAB_SCALE, MAX_TAB_SCALE,
+    math.floor((MAX_TAB_SCALE - MIN_TAB_SCALE) / TAB_SCALE_STEP + 0.5),
+    { [MinimalSliderWithSteppersMixin.Label.Right] = percent })
+
+  local function save(value)
+    value = math.floor(value / TAB_SCALE_STEP + 0.5) * TAB_SCALE_STEP -- Whole steps only.
+    if math.abs(value - self:SavedTabScale()) < 0.001 then return end
+    DB.global.tab_scale = value
+    self:ApplyTabScale(value)
+    if changed then changed() end
+  end
+  local dragging = function()
+    return slider.Slider and slider.Slider.IsDraggingThumb and slider.Slider:IsDraggingThumb()
+  end
+  slider:RegisterCallback(MinimalSliderWithSteppersMixin.Event.OnValueChanged, function(_, value)
+    if not dragging() then save(value) end
+  end, self)
+  if slider.Slider then
+    slider.Slider:HookScript("OnMouseUp", function(this) save(this:GetValue()) end)
+  end
+  self.tabScaleSlider = slider
+  return slider
+end
 
 local noSideTab = {} -- tabs given no side tab (`noSideTab` in Window.TABS: Options and Help, the title bar's buttons)
 for _, info in ipairs(TABS) do
@@ -40,11 +87,13 @@ function Window:TabShown(key)
   return TabVisible(key)
 end
 
--- The side tabs Tab Organization lists, with a checkbox each: all but the title bar's sections and Collected Data.
+-- The side tabs Tab Organization lists, with a checkbox each: all but the title bar's sections. Collected Data's own
+-- checkbox only hides or shows it on top of Collect Mode (TabVisible): turning it back on here does nothing while
+-- Collect Mode itself is off.
 function Window:OrganizableTabs()
   local list = {}
   for _, info in ipairs(TABS) do
-    if not noSideTab[info.key] and info.key ~= "COLLECTOR" then list[#list + 1] = info end
+    if not noSideTab[info.key] then list[#list + 1] = info end
   end
   return list
 end
@@ -91,11 +140,11 @@ local function SideOf(key)
   return (DB.char.tab_side or {})[key] == "left" and "left" or "right"
 end
 
--- The first tab's offset (in the tabs' own scale) on a side: one tab's height (self.tabStep, set once the template's
--- own size is known) above TAB_TOP, so the column starts flush with the header band instead of leaving a whole
--- tab's worth of empty space below it before the first one.
+-- The first tab's offset (in the tabs' own scale) on a side: scales with Tab Size, since it is below the panes'
+-- fixed top edge -- a tab's height above that (as an earlier pass tried) clips the first tab behind the window's
+-- own corner art.
 local function TabTop(self, side)
-  return TAB_TOP + (self.tabStep or 0) -- (the same on both sides)
+  return -PANES_TOP / self:SavedTabScale()
 end
 
 -- A tab at `y` on a side: its edge against the window's.
@@ -275,7 +324,7 @@ function Window:LayoutTabs(columns, dragged)
       end
     end
   end
-  local width = (self.tabs[1] and self.tabs[1]:GetWidth() or 48) * TAB_SCALE
+  local width = (self.tabs[1] and self.tabs[1]:GetWidth() or 48) * self:SavedTabScale()
   self.frame:SetClampRectInsets(used.left and -width or 0, used.right and width or 0, 0, 0)
 end
 
@@ -303,7 +352,7 @@ function Window:UpdateTabDrag()
   local count = #column + 1
   local top = TabTop(self, side)
   -- (in the tabs' own scale, as their offsets are)
-  local offset = (cursorY / scale - frame:GetTop()) / TAB_SCALE - self.tabStep / 2
+  local offset = (cursorY / scale - frame:GetTop()) / self:SavedTabScale() - self.tabStep / 2
   offset = math.max(top - (count - 1) * self.tabStep, math.min(top, offset))
   MirrorTab(tab, side == "left")
   PlaceTab(tab, frame, side, offset)
@@ -360,7 +409,7 @@ function Window:CreateSideTabs(frame)
   for _, info in ipairs(TABS) do
     if not info.noSideTab then
       local tab = CreateFrame("Frame", nil, frame, "LargeSideTabButtonTemplate")
-      tab:SetScale(TAB_SCALE)
+      tab:SetScale(self:SavedTabScale())
       tab:EnableMouse(true)
       tab.Icon:SetTexture(info.icon)
       if tab.SetFillToInterior then tab:SetFillToInterior(true) end

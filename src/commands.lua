@@ -61,6 +61,7 @@ function Debug.collect(option)
     return Debug.collectSample()
   end
   global.collect = not global.collect
+  Addon:GetModule("DB").char.tab_hidden.COLLECTOR = nil -- a new character's default (db.lua); your own choice from here on
   Collector:SetEnabled(global.collect)
   Addon:GetModule("Window"):OnCollectChanged()
   return Say("collect:", global.collect and "on" or "off", "(" .. Collector:Count() .. " creatures)")

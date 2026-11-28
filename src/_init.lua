@@ -64,6 +64,9 @@ Addon.VERSION = C_AddOns.GetAddOnMetadata(ADDON_NAME, "Version") or "?"
 Addon.TITLE = C_AddOns.GetAddOnMetadata(ADDON_NAME, "Title") or ADDON_NAME
 Addon.ICON = "Interface\\AddOns\\" .. ADDON_NAME .. "\\media\\icon"
 Addon.PIN_ICON = "Interface\\AddOns\\" .. ADDON_NAME .. "\\media\\pin"
+-- The website's lodge header image, cropped down for the Home page (src/ui/tab-home.lua). Generated from
+-- TrueshotLodge-Web/public/img/theme/header/thelodge.jpg by TrueshotLodge-Web/.tools/build/make_banner.py.
+Addon.BANNER = "Interface\\AddOns\\" .. ADDON_NAME .. "\\media\\banner"
 -- The infinity mark before the names of creatures added in WoW Forever (patch 1.60 or later).
 Addon.FOREVER_ICON = "Interface\\AddOns\\" .. ADDON_NAME .. "\\media\\forever"
 -- The question mark icon (INV_Misc_QuestionMark), for anything whose real icon is not known (yet).
@@ -210,7 +213,7 @@ do -- Addon:TooltipShows()
   -- The lines of each tooltip option (Options, Tooltips), each with a checkbox under it: the option turns them all on or
   -- off, and each checkbox one line. The keys are DB.global.tooltip_off's.
   Addon.TOOLTIP_FIELDS = {
-    npc_tooltips = { "family", "speed", "tamed", "abilities", "tameable", "origin" },
+    npc_tooltips = { "family", "speed", "tamed", "tamed_dot", "abilities", "tameable" },
     ability_tooltips = { "pet_level", "training" },
   }
 
