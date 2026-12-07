@@ -329,18 +329,23 @@ local function ProfileRows(npc)
   local rows = {}
   local function header(label) rows[#rows + 1] = { kind = "header", label = label, key = "pet:" .. label } end
   local function stat(label, value, icon, extra)
-    if value == nil or value == "" then return end
-    local row = { kind = "stat", label = label, value = tostring(value), icon = icon, stripe = #rows % 2 == 0 }
+    if (value == nil or value == "") and not (extra and extra.foods) then return end
+    local row = { kind = "stat", label = label, value = value ~= nil and tostring(value) or nil, icon = icon,
+      stripe = #rows % 2 == 0 }
     for k, v in pairs(extra or {}) do row[k] = v end
     rows[#rows + 1] = row
   end
 
   local family = Addon.TameableFamilies and Addon.TameableFamilies[npc.family]
   header(L.GENERAL)
-  stat(L.FAMILY, Addon:FamilyLabel(npc.family), family and family.icon or QUESTION_MARK_ICON,
+  -- The family's icon sits right before its name in the value, not as the row's own leading icon (Window:InitStableRow's
+  -- Swatch): this is the only row that wants it there.
+  local familyIcon = family and family.icon or QUESTION_MARK_ICON
+  stat(L.FAMILY, ("|T%s:18:18:0:0|t %s"):format(familyIcon, Addon:FamilyLabel(npc.family)), nil,
     { onClick = function() OpenFamily(npc.family) end, hint = L.PROFILE_OPEN_FAMILY })
   stat(L.TYPE, npc.type)
-  stat(L.DIET, npc.diet)
+  -- One icon per food, its name on hover (Window:InitStableRow's `foods`), not words: there is no room for them.
+  stat(L.DIET, nil, nil, { foods = family and family.foods })
   stat(L.LEVEL, npc.level_range)
   stat(L.ATTACK_SPEED, npc.speed_text, nil, npc.speed and not npc.speed_tamed and { hint = L.SPEED_UNCONFIRMED } or nil)
   stat(L.LOCATION, npc.location or L.UNKNOWN_ZONE)

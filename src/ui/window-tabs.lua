@@ -142,9 +142,13 @@ end
 
 -- The first tab's offset (in the tabs' own scale) on a side: scales with Tab Size, since it is below the panes'
 -- fixed top edge -- a tab's height above that (as an earlier pass tried) clips the first tab behind the window's
--- own corner art.
+-- own corner art. The right side starts one tab's height higher than the left: its corner art sits clear of the
+-- panes' top edge already, where the left side's does not, and starting both at the same offset ran the right
+-- column's tabs off the window's bottom with enough of them shown.
 local function TabTop(self, side)
-  return -PANES_TOP / self:SavedTabScale()
+  local top = -PANES_TOP / self:SavedTabScale()
+  if side == "right" then top = top + self.tabStep end
+  return top
 end
 
 -- A tab at `y` on a side: its edge against the window's.

@@ -65,8 +65,9 @@ end
 
 -- Whether a rank passes the filter (always, unless Filter by Level is on). On the attack speeds, Filter by Level keeps
 -- the beasts you can tame now instead (AttackNPCs): a speed is listed while it has one.
--- With the Zone Filter on or a search typed, a rank is listed only while one of its creatures passes them
--- (CreatureCount): the list on the left then matches the creatures on the right.
+-- With the Zone Filter on, the Rares/Tamed/Favorites filters, Filter by Level, or a search typed, a rank is listed
+-- only while one of its creatures passes them (CreatureCount): the list on the left then matches the creatures on
+-- the right.
 function Window:RankShown(rank)
   if self:CreatureCount(rank) == 0 then return false end
   if self.tab == "ATTACK" then return not DB.global.filter_by_level or #self:AttackNPCs(rank) > 0 end
@@ -91,9 +92,9 @@ end
 -- How many of a rank's creatures pass the filters and the search that are on (all of them when none is), and how many
 -- of those someone has tamed (the green count). The filters: the Zone Filter (self.listZone: they live in the zone
 -- you are in), the Rares filter (self.listRares), the Tamed filter (self.listTamed), the Favorites filter
--- (self.listFavorites) and the search (self.listSearch: their name holds what was typed), all set when the list is
--- drawn; on the attack speeds, with Filter by Level on, only those you can tame now. Worked out once per rank each
--- time the list is drawn (self.rankCreatures).
+-- (self.listFavorites), Filter by Level (the ones you can tame now, by their own level, not the rank's pet_level)
+-- and the search (self.listSearch: their name holds what was typed), all set when the list is drawn. Worked out once
+-- per rank each time the list is drawn (self.rankCreatures).
 function Window:RankCreatures(rank)
   self.rankCreatures = self.rankCreatures or {}
   local counted = self.rankCreatures[rank]
@@ -102,7 +103,7 @@ function Window:RankCreatures(rank)
     local favorites = self.listFavorites
     -- (an ability whose own name matched, with Window.SEARCH_HEADINGS on, is listed whole: GetAbilities)
     if search and self.namedRanks and self.namedRanks[rank] then search = nil end
-    local byLevel = self.tab == "ATTACK" and DB.global.filter_by_level
+    local byLevel = DB.global.filter_by_level
     local level = self.playerLevel or (UnitLevel and UnitLevel("player")) or 1
     counted = { n = 0, tamed = 0 }
     for _, id in ipairs(rank.npc_ids or {}) do
@@ -120,13 +121,14 @@ function Window:RankCreatures(rank)
   return counted.n, counted.tamed
 end
 
--- A rank's count with the Zone Filter, the Rares filter, the Tamed filter, the Favorites filter or a search on
--- (RankCreatures); nil with none of them on. A rank a trainer teaches has no creatures: those filters say nothing
--- about it (nil), and a search for creatures does not find it (0).
+-- A rank's count with the Zone Filter, the Rares filter, the Tamed filter, the Favorites filter, Filter by Level or a
+-- search on (RankCreatures); nil with none of them on. A rank a trainer teaches has no creatures: those filters say
+-- nothing about it (nil), and a search for creatures does not find it (0).
 function Window:CreatureCount(rank)
   local search = self.listSearch
   if search and self.namedRanks and self.namedRanks[rank] then search = nil end
-  if not (self.listZone or search or self.listRares or self.listTamed or self.listFavorites) then return nil end
+  if not (self.listZone or search or self.listRares or self.listTamed or self.listFavorites
+      or DB.global.filter_by_level) then return nil end
   if TrainerRank(rank) then return search and 0 or nil end
   return (self:RankCreatures(rank))
 end
@@ -529,6 +531,15 @@ function Window:UpdateAbilityDetails()
     for _, id in ipairs(rank.npc_ids or {}) do
       local npc = Addon:GetNPC(id)
       if npc then npcs[#npcs + 1] = npc end
+    end
+    -- Filter by Level: only the ones you can tame now (their own level, as AttackNPCs does for the attack speeds).
+    if DB.global.filter_by_level then
+      local level = self.playerLevel or (UnitLevel and UnitLevel("player")) or 1
+      local reachable = {}
+      for _, npc in ipairs(npcs) do
+        if npc.min and npc.min <= level then reachable[#reachable + 1] = npc end
+      end
+      npcs = reachable
     end
   end
   table.sort(npcs, ByLevel)

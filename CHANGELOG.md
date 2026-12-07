@@ -1,5 +1,74 @@
 # Changelog
 
+## [Unreleased]
+
+### Visual
+
+#### Right-side tabs sit higher
+
+The side tabs on the window's right edge start one tab's height higher than before, so a full column no longer runs
+off the bottom; the left side is unchanged.
+
+#### Reset buttons for UI Scale and Tab Size
+
+Each slider (Options, Visual) now has its own Reset button underneath it, back to its default (100% for UI Scale,
+90% for Tab Size).
+
+#### Trainers tab's map fills the panel
+
+The mini-map and its Map button now stretch to fill the width of the details panel on the right, instead of
+stopping at a fixed width.
+
+#### Diet shown as icons
+
+Diet (the Stable tab's stats, a pet's profile, and the Families tab) now shows each food as its own icon, instead
+of a comma-separated list of names; hover an icon to see its name.
+
+### Search
+
+#### One layout, now just called Search
+
+The two Database Search layouts tried side by side are down to one: the filters across the top as dropdowns,
+closer to the website's own layout, now just called Search. Zone groups creatures by continent, matching the
+website's own grouping.
+
+#### Filter by Level also narrows Unique and Common
+
+Filter by Level, which used to narrow only the Attack Speed tab down to beasts you can tame now, does the same on
+the Unique and Common ability tabs.
+
+### Collected Data
+
+#### Buffed tames no longer skew attack speed
+
+A creature that carries a buff into its tame (Frenzy and the like, which speeds up its attacks for a while, or a
+slow) no longer has that read as its own attack speed: the read is skipped while anything is up, and the pet is
+re-checked for longer than before to give a later, clean read a chance. The recorded speed is now the median of
+every clean read taken, not just the last one, so a stray reading that slips past the skip still can't throw it
+off. The Stable tab's own cache of your current pet skips the same way.
+
+#### A tame's spells no longer settle on an empty list
+
+This client fires the Beast Training window's update event for reasons that have nothing to do with training
+(reported: just opening mail), which could lock a tame's recorded spells onto an empty list before a proper read
+ever ran. Only the window actually opening settles the spells now, and it takes one more read first in case
+nothing had been found yet.
+
+### Data
+
+Data since 1.60.1.48:
+
+- 48 new tames (534 in all)
+- 0 new creatures (802 in all)
+- 4 new sightings
+- 74 new ability tames
+- 1 new attack speed
+- 1 new level
+- 15 new zones
+
+**Still missing** (as of this release): 111 of 802 creatures have no known attack speed, 79 no level and 51 no zone
+(146 have no map points).
+
 ## [1.60.1.48] - 2026-11-28
 
 ### Home

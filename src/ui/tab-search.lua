@@ -5,7 +5,7 @@ local L = Addon:GetModule("Locale")
 local PinHelper = Addon:GetModule("PinHelper")
 local Window = Addon:GetModule("Window")
 
--- The Database Search tab (window.lua's TABS, key "SEARCHTOP" -- a leftover from when this file was
+-- The Search tab (window.lua's TABS, key "SEARCHTOP" -- a leftover from when this file was
 -- tab-search-top.lua, kept rather than renaming it everywhere it is checked): the filters across the top as
 -- dropdowns, closer to TrueshotLodge.com/search's own layout. The matching and sorting rules live on their own
 -- (search-filters.lua); this file is just this layout's widgets, built around its own filter state (ST). An earlier

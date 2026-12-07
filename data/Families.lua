@@ -19,3 +19,6 @@ Addon.TameableFamilies = {
   ["Wind Serpent"] = { id = 27, icon = 132202, foods = { "Fish", "Cheese", "Bread" }, type = "Ferocity" },
   ["Wolf"] = { id = 1, icon = 132203, foods = { "Meat" }, type = "Ferocity" }
 }
+Addon.TameableFoods = {
+
+}

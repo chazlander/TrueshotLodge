@@ -797,7 +797,10 @@ end
 local TAME_BEAST = 1515 -- Tame Beast. Also matched by name, in case Forever's spell id differs.
 local TAME_WAIT = 15 -- seconds after the channel ends to wait for the pet
 local CHANNEL_LIMIT = 40 -- seconds after it starts, in case the channel's end is never seen
-local READ_DELAYS = { 0.5, 1.0, 1.5, 2.0, 3.0, 5 } -- seconds after the pet appears to read it
+-- Seconds after the pet appears to read it: stretched out past the usual few seconds so a beast that carried a
+-- temporary buff into its tame (Frenzy and the like, which speeds up its attacks for a while) has time to lose it
+-- before the last read, which is the one that gets shared and uploaded.
+local READ_DELAYS = { 0.5, 1.0, 1.5, 2.0, 3.0, 5, 8, 12 }
 
 local function spellName(id)
   if not id then return nil end
@@ -979,11 +982,38 @@ local reading = setmetatable({}, { __mode = "k" }) -- the tames still being read
 function Collector:SettleTameSpells()
   for entry in pairs(reading) do
     if not spellsSettled[entry] then
+      -- Nothing can have been taught before the window opened, so what the pet knows now is still what it came
+      -- with: read it once more before settling, in case no timed read has found anything yet.
+      Collector:ReadTamedPet(entry, false)
       spellsSettled[entry] = true
-      Addon:Debug("collector: Beast Training opened while reading the tame of", entry.name, "- its abilities are settled")
+      Addon:Debug("collector: Beast Training opened while reading the tame of", entry.name, "- its abilities are settled at",
+        entry.spells and #entry.spells or 0, "spells")
     end
   end
 end
+
+-- Any aura on the pet right now (a buff like Frenzy, or a slowing debuff): either would read as a wrong attack speed,
+-- so a read while one is up skips updating it (READ_DELAYS gives later reads a chance once it has worn off).
+local function PetHasAura()
+  return UnitAura("pet", 1) ~= nil
+end
+
+-- The middle value once sorted, so one or two buffed/debuffed readings that slipped past the aura check (lag, or an
+-- aura the game didn't report in time) can't skew the number the way an average would.
+local function Median(values)
+  if #values == 0 then return nil end
+  local sorted = {}
+  for i, v in ipairs(values) do sorted[i] = v end
+  table.sort(sorted)
+  local mid = math.ceil(#sorted / 2)
+  if #sorted % 2 == 0 then return (sorted[mid] + sorted[mid + 1]) / 2 end
+  return sorted[mid]
+end
+
+-- Every clean attack-speed reading collected for a tame still being read, so the last one can settle on their
+-- median rather than on whichever single read happened to land last. Not part of entry, so it never reaches the
+-- SavedVariables file.
+local attackSpeedReads = setmetatable({}, { __mode = "k" })
 
 function Collector:ReadTamedPet(entry, last)
   if last then reading[entry] = nil end
@@ -995,7 +1025,14 @@ function Collector:ReadTamedPet(entry, last)
   local petFamily, petFamilyId, petFamilyText = Addon:UnitFamily("pet")
   entry.pet_family = petFamily or petFamilyText or entry.pet_family
   entry.pet_family_id = petFamilyId or entry.pet_family_id
-  entry.attack_speed = Addon:Plain((UnitAttackSpeed("pet"))) or entry.attack_speed
+  if not PetHasAura() then
+    local speed = Addon:Plain((UnitAttackSpeed("pet")))
+    if speed then
+      local reads = attackSpeedReads[entry] or {}
+      reads[#reads + 1] = speed
+      attackSpeedReads[entry] = reads
+    end
+  end
   if #spells >= math.max(before, 0) then entry.spells = spells end
   entry.reads = (entry.reads or 0) + 1
   if #spells ~= before and (#spells > 0 or last) then
@@ -1007,6 +1044,8 @@ function Collector:ReadTamedPet(entry, last)
     changed()
   end
   if last then
+    entry.attack_speed = Median(attackSpeedReads[entry] or {}) or entry.attack_speed
+    attackSpeedReads[entry] = nil
     share("tame", entry)
     Addon:Debug("collector: recorded tame of", entry.name, "(" .. entry.npc_id .. "):", #(entry.spells or {}),
       "spells, attack speed " .. tostring(entry.attack_speed), "pet level " .. tostring(entry.pet_level))
@@ -1241,7 +1280,10 @@ frame:SetScript("OnEvent", function(_, event, unit, castGUID, spellId)
   elseif event == "PLAYER_TARGET_CHANGED" then
     safely("collect", Collector.Record, Collector, "target")
   elseif event == "TRAINER_SHOW" or event == "TRAINER_UPDATE" then
-    safely("tame", Collector.SettleTameSpells, Collector) -- (before anything can be taught from it)
+    -- Only TRAINER_SHOW means the window was opened (before anything can be taught from it): this client also
+    -- fires TRAINER_UPDATE by itself for unrelated reasons (reported: just opening mail), and settling on that
+    -- could lock a tame onto an empty spell list before any timed read ever ran.
+    if event == "TRAINER_SHOW" then safely("tame", Collector.SettleTameSpells, Collector) end
     schedule("trainer", Collector.RecordBeastTraining)
     schedule("trainer_npc", Collector.RecordTrainer)
   elseif event == "MERCHANT_SHOW" then

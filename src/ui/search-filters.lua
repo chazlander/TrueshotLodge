@@ -3,7 +3,7 @@ local DB = Addon:GetModule("DB")
 local L = Addon:GetModule("Locale")
 local Window = Addon:GetModule("Window")
 
--- The Database Search filtering and sorting (the website's Search::index(), worked out from the data), kept apart
+-- The Search filtering and sorting (the website's Search::index(), worked out from the data), kept apart
 -- from tab-search.lua's own widgets: the matching and sorting rules on their own, so they stay easy to check against
 -- the website's independently of how the filters are laid out on screen. (An earlier, since-deleted layout of that
 -- same tab shared this same file and its own filter state, Window:NewSearchFilterState, the same way.)

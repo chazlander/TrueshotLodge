@@ -315,6 +315,54 @@ local function FitValue(row, labelLeft)
   end
 end
 
+-- One of a "foods" row's icons (18x18, the size of the family icon's own Swatch): the food's own icon, its name on
+-- hover (there is no room to write it out, with more than one food to show). Pooled on the row like Swatch/IconHover:
+-- built once, reused and repositioned as the foods list changes.
+local FOOD_ICON_SIZE, FOOD_ICON_GAP = 18, 2
+local function FoodIconOnEnter(button)
+  GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
+  GameTooltip:SetText(button.foodName, 1, 1, 1)
+  GameTooltip:Show()
+end
+
+local function FoodIcon(row, index)
+  local button = row.FoodIcons[index]
+  if button then return button end
+  button = CreateFrame("Frame", nil, row)
+  button:SetSize(FOOD_ICON_SIZE, FOOD_ICON_SIZE)
+  button.Texture = button:CreateTexture(nil, "ARTWORK")
+  button.Texture:SetAllPoints()
+  button.Texture:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+  button:EnableMouse(true)
+  button:SetScript("OnEnter", FoodIconOnEnter)
+  button:SetScript("OnLeave", GameTooltip_Hide)
+  row.FoodIcons[index] = button
+  return button
+end
+
+-- Shows a row's foods (Window:InitStableRow's `data.foods`, the family's own food names): one icon each, packed
+-- right to left from the row's right edge, in place of its Value text. Hidden (and the Value text shown instead)
+-- without any.
+local function ShowFoodIcons(row, foods)
+  row.FoodIcons = row.FoodIcons or {}
+  if not foods or #foods == 0 then
+    for _, button in ipairs(row.FoodIcons) do button:Hide() end
+    return false
+  end
+  local icons, right = Addon.TameableFoods or {}, -8
+  for index, food in ipairs(foods) do
+    local button = FoodIcon(row, index)
+    button.Texture:SetTexture(icons[food] or QUESTION_MARK_ICON)
+    button.foodName = food
+    button:ClearAllPoints()
+    button:SetPoint("RIGHT", row, "RIGHT", right, 0)
+    button:Show()
+    right = right - FOOD_ICON_SIZE - FOOD_ICON_GAP
+  end
+  for index = #foods + 1, #row.FoodIcons do row.FoodIcons[index]:Hide() end
+  return true
+end
+
 -- A row of the statistics list. Rows are recycled by the scroll box: their parts are built once.
 function Window:InitStableRow(row, data)
   if not row.ftBuilt then
@@ -385,7 +433,9 @@ function Window:InitStableRow(row, data)
   row.Label:SetMaxLines(data.kind == "note" and 2 or 1)
   row.Label:SetText(data.label)
   row.Value:SetFontObject("GameFontHighlight") -- (a recycled row's value may have been sized down)
-  row.Value:SetText(data.value or "")
+  if not ShowFoodIcons(row, data.foods) then
+    row.Value:SetText(data.value or "")
+  end
   if data.fit then FitValue(row, data.icon and 30 or 8) end
 end
 
@@ -400,9 +450,10 @@ end
 local function StatRows(pet)
   local rows = {}
   local function header(label) rows[#rows + 1] = { kind = "header", label = label, key = "stable:" .. label } end
-  local function stat(label, value, icon)
-    if value == nil or value == "" then return end
-    rows[#rows + 1] = { kind = "stat", label = label, value = tostring(value), icon = icon, stripe = #rows % 2 == 0 }
+  local function stat(label, value, icon, foods)
+    if (value == nil or value == "") and not foods then return end
+    rows[#rows + 1] = { kind = "stat", label = label, value = value ~= nil and tostring(value) or nil, icon = icon,
+      foods = foods, stripe = #rows % 2 == 0 }
   end
 
   local family = pet.family and Addon.TameableFamilies and Addon.TameableFamilies[pet.family]
@@ -417,7 +468,7 @@ local function StatRows(pet)
   end
   stat(L.FAMILY, pet.family and Addon:FamilyLabel(pet.family))
   stat(L.TYPE, family and family.type)
-  stat(L.DIET, family and family.foods and table.concat(family.foods, ", "))
+  stat(L.DIET, nil, nil, family and family.foods)
   stat(L.HEALTH, stats.health and Group(stats.health))
   stat(L.ARMOR, stats.armor and Group(math.floor(stats.armor)))
   if stats.damage_min and stats.damage_max then

@@ -119,7 +119,7 @@ function Helpers.NewFavoriteButton(parent)
 end
 
 -- Draws the favorite star itself (on a plain Texture, not necessarily Helpers.NewFavoriteButton's own icon): the
--- Favorites filter icon on Database Search (Top) uses this directly, since it is one star for the whole list rather
+-- Favorites filter icon on Search (Top) uses this directly, since it is one star for the whole list rather
 -- than one per creature.
 function Helpers.SetFavoriteIcon(icon, on)
   local ok = pcall(icon.SetAtlas, icon, on and FAVORITE_ATLAS_ON or FAVORITE_ATLAS_OFF, false)

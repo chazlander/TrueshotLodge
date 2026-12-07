@@ -121,7 +121,11 @@ function Stable:SnapshotPet()
   entry.name, entry.family = name, family
   entry.level = Number(UnitLevel("pet")) or entry.level
   entry.icon = Addon:FamilyIcon(family) or entry.icon
-  entry.attack_speed = Number((UnitAttackSpeed("pet"))) or entry.attack_speed
+  -- Skipped while the pet has any aura: a buff like Frenzy (or a slow) would read as its own speed otherwise, and
+  -- the snapshot is taken often enough that a later one, with nothing up, catches the real number.
+  if not UnitAura("pet", 1) then
+    entry.attack_speed = Number((UnitAttackSpeed("pet"))) or entry.attack_speed
+  end
   local now = ReadStats()
   local stats = entry.stats or { res = {} }
   for k, v in pairs(now) do

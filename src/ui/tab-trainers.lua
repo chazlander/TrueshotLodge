@@ -10,7 +10,6 @@ local Window = Addon:GetModule("Window")
 -- its title, level, location and faction, and a small copy of the zone map with a pin on it.
 
 local PlayClick = Helpers.PlayClick
-local MINI_MAP_WIDTH = Helpers.MINI_MAP_WIDTH
 
 local function TrainerOnClick(button)
   PlayClick()
@@ -184,7 +183,7 @@ function Window:UpdateTrainerDetails()
     self.mapButton:SetPoint("TOPLEFT", self.description, "TOPLEFT", 0, 0)
   end
   self.mapButton:SetText(hasMap and L.MAP or L.MAP_UNAVAILABLE)
-  self.mapButton:SetWidth(MINI_MAP_WIDTH) -- as wide as the map preview it sits under
+  self.mapButton:SetWidth(self.description:GetWidth()) -- fills the details pane, like the map preview above it
   self.mapButton:SetEnabled(hasMap and true or false)
   self.mapButton:RegisterForClicks("LeftButtonUp", "RightButtonUp") -- (right-click clears the pins)
   self.mapButton:SetScript("OnClick", openMap)
@@ -208,10 +207,12 @@ function Window:DrawMiniMap(uiMapId, x, y)
   local textures = getTextures(uiMapId, 1)
   if not textures or #textures == 0 then return false end
 
-  -- The art is a grid of tiles covering at least layerWidth x layerHeight; scale it to the frame's width.
-  local scale = MINI_MAP_WIDTH / layer.layerWidth
+  -- The art is a grid of tiles covering at least layerWidth x layerHeight; scale it to fill the details pane,
+  -- the same width the facts and description text already stretch to.
+  local width = self.description:GetWidth()
+  local scale = width / layer.layerWidth
   local height = layer.layerHeight * scale
-  miniMap:SetSize(MINI_MAP_WIDTH, height)
+  miniMap:SetSize(width, height)
   local columns = math.ceil(layer.layerWidth / layer.tileWidth)
   local tileWidth, tileHeight = layer.tileWidth * scale, layer.tileHeight * scale
   for i, fileId in ipairs(textures) do
@@ -229,6 +230,6 @@ function Window:DrawMiniMap(uiMapId, x, y)
   end
 
   miniMap.pin:ClearAllPoints()
-  miniMap.pin:SetPoint("CENTER", miniMap, "TOPLEFT", x / 100 * MINI_MAP_WIDTH, -(y / 100) * height)
+  miniMap.pin:SetPoint("CENTER", miniMap, "TOPLEFT", x / 100 * width, -(y / 100) * height)
   return true
 end

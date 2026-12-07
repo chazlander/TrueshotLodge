@@ -213,11 +213,40 @@ function Window:GetOptionControls()
   end)
   controls.Check = check
 
+  -- A small Reset button under a scale slider, back to its saved value's default. `slider` not yet shown/placed when
+  -- this runs, so the button anchors to it directly rather than waiting on layout.
+  local function SliderReset(slider, label, onReset)
+    local button = CreateFrame("Button", nil, controls, "UIPanelButtonTemplate")
+    button:SetSize(70, 22)
+    button:SetText(label)
+    button:SetScript("OnClick", onReset)
+    button:SetPoint("TOPLEFT", slider, "BOTTOMLEFT", 0, -6)
+    return button
+  end
+
   controls.Slider = self:CreateScaleSlider(controls, function() self:RefreshOptions() end)
-  if controls.Slider then controls.Slider:SetPoint("TOPLEFT", 0, -4) end
+  if controls.Slider then
+    controls.Slider:SetPoint("TOPLEFT", 0, -4)
+    controls.ScaleReset = SliderReset(controls.Slider, L.RESET_UI_SCALE, function()
+      DB.global.ui_scale = nil -- back to db.lua's default (1)
+      local scale = self:SavedScale()
+      self:ApplyScale(scale)
+      controls.Slider:SetValue(scale)
+      self:RefreshOptions()
+    end)
+  end
 
   controls.TabScaleSlider = self:CreateTabScaleSlider(controls, function() self:RefreshOptions() end)
-  if controls.TabScaleSlider then controls.TabScaleSlider:SetPoint("TOPLEFT", 0, -4) end
+  if controls.TabScaleSlider then
+    controls.TabScaleSlider:SetPoint("TOPLEFT", 0, -4)
+    controls.TabScaleReset = SliderReset(controls.TabScaleSlider, L.RESET_TAB_SIZE, function()
+      DB.global.tab_scale = nil -- back to db.lua's default (0.9)
+      local scale = self:SavedTabScale()
+      self:ApplyTabScale(scale)
+      controls.TabScaleSlider:SetValue(scale)
+      self:RefreshOptions()
+    end)
+  end
 
   local reset = CreateFrame("Button", nil, controls, "UIPanelButtonTemplate")
   reset:SetHeight(22)
@@ -439,10 +468,12 @@ function Window:UpdateOptionDetails()
     controls.Slider:SetShown(setting.kind == "scale")
     if setting.kind == "scale" then controls.Slider:SetValue(self:SavedScale()) end
   end
+  if controls.ScaleReset then controls.ScaleReset:SetShown(setting.kind == "scale") end
   if controls.TabScaleSlider then
     controls.TabScaleSlider:SetShown(setting.kind == "tabscale")
     if setting.kind == "tabscale" then controls.TabScaleSlider:SetValue(self:SavedTabScale()) end
   end
+  if controls.TabScaleReset then controls.TabScaleReset:SetShown(setting.kind == "tabscale") end
   controls.Reset:SetShown(setting.kind == "taborder")
   controls.TabChecks:SetShown(setting.kind == "taborder")
   controls.DebugChecks:SetShown(setting.key == "debug")

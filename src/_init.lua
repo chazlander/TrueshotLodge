@@ -271,7 +271,7 @@ do -- Addon:IsFavorite(), Addon:ToggleFavorite()
   local DB = Addon:GetModule("DB")
 
   -- Whether a creature is one of the hunter's favorites (DB.global.favorites, npc id -> true): the star on its row in
-  -- Database Search and at the top of its Pet Profile, and the Favorites button beside Rares.
+  -- Search and at the top of its Pet Profile, and the Favorites button beside Rares.
   function Addon:IsFavorite(id)
     return id ~= nil and DB.global.favorites[id] == true
   end

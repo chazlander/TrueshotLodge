@@ -15,21 +15,25 @@ included, so you can check it from anywhere.
 
 Built for WoW Forever:
 
-- **765+ tameable creatures** across **18 pet families**, with their levels, zones and map locations
-- **Every look in 3D**: the 155 skins pets come in, each turnable in 3D, and which beasts wear it
+- **805+ tameable creatures** across **18 pet families**, with their levels, zones and map locations
+- **Every look in 3D**: the 186 skins pets come in, each turnable in 3D, and which beasts wear it
 - **Every pet ability and rank**: what it does, the pet level it needs, its training point cost and who can learn it
 - **New in Forever**: creatures and families added in WoW Forever carry the ∞ mark
 - **Verified tames**: a green dot marks creatures TrueshotLodge users have actually tamed, with the date on hover; a
   grey eye marks the ones only seen in the wild so far
 - **Rare and elite** creatures stand out: rares glow gold, elites carry a skull
-- **Pet tooltips**: hover a tameable beast in the world to see its family, attack speed, whether a hunter has tamed
-  it (the green dot) and the abilities it teaches; each line can be turned off on its own
+- **Pet tooltips**: hover a tameable beast in the world to see its family, attack speed, whether it's tameable, and
+  the abilities it teaches; a tamed one gets its own Tamed line (the day) and the green dot on its name, each line
+  (including the dot) turned off on its own
 - **Pet ability tooltips**: a pet ability's tooltip (spellbook, pet bar, Beast Training, chat links) adds the pet
   level it needs and its training point cost
-- Colors that mean the same thing everywhere: **yellow** is known, **green** is ready to learn, **grey** is not yet
-  within reach
+- **Colors that mean the same thing everywhere**:
+  - **Yellow** is known
+  - **Green** is ready to learn
+  - **Grey** is not yet within reach
 
-Open it from the minimap button or with **/tsl** (or **/trueshotlodge**).
+Open it from the minimap button or with **/tsl** (or **/trueshotlodge**); click the window's own icon for Home, or
+open it from Game Menu, Options, AddOns.
 
 Browse the same pets, abilities, looks and trainers on the web at **[TrueshotLodge.com](https://trueshotlodge.com)**.
 
@@ -46,6 +50,12 @@ family can learn), **Rares** (only the rare creatures), **Tamed** (only the crea
 the Trainers tab, **Faction**. A filter is grey while off, and red and glowing while on.
 Beside the close button, the **gear** opens Options and the **?** opens Help (click either again to go back to your
 tab).
+
+## Home
+
+Click the window's own icon (top left) for Home: the TrueshotLodge banner and this version's changelog. TrueshotLodge
+also has a short page under Game Menu, Options, AddOns, with an Open Options button that opens the addon's own
+Options tab from outside the game's UI panel.
 
 ## ![Families](https://wow.zamimg.com/images/wow/icons/medium/ability_hunter_pet_wolf.jpg) Families
 
@@ -159,37 +169,26 @@ lives; a tame records the abilities it came with), then upload your `TrueshotLod
 **Send Name** on (Options, the gear by the close button: Collection), your tame is credited to you on the creature's Tamed badge: "Verified Tame:
 date by *your name*".
 
-## ![Database Search](https://wow.zamimg.com/images/wow/icons/medium/inv_misc_spyglass_03.jpg) Database Search
+## ![Search](https://wow.zamimg.com/images/wow/icons/medium/inv_misc_spyglass_03.jpg) Search
 
 Every tameable creature, filtered and sorted however you like, as on
-[TrueshotLodge.com/search](https://trueshotlodge.com/search), laid out like Options: the filters on the left, by
-heading, and the matching creatures on the right, each with a **Map Location** button. Click one's name to open its
-profile. Above the search box, **Level** is two small boxes (0 and 60 by default: every level); narrow it to a
-range and the creatures with no level on file drop out, as a range on the website does. The search box itself
-narrows the results by name, same as everywhere else, and the **Zone** and **Level** filter buttons work here too.
+[TrueshotLodge.com/search](https://trueshotlodge.com/search): the filters across the top as dropdowns, and the
+matching creatures underneath, filling the full width as a table. Click one's name to open its profile.
 
-Each other filter is a row under its heading: click it to turn it on or off (its badge shows On or Off, or what is
-chosen):
-
+- **Family**, **Type**, **Classification** and **Ability** can each have more than one thing checked at once (their
+  dropdown shows a count); **Diet** and **Taming** pick one
 - **Taming**: Any, Tamed, Sighted (seen in the wild, not tamed) or Untamed
-- **Forever**: Added in Forever only (∞)
-- **Ability**: every ability on file, each its own row
-- **Classification**: Normal, Rare, Elite, Rare Elite, Boss
-- **Type** and **Diet**, read from the families on file
-- **Family**: every pet family, each its own row
-- **Sort**: Level, Name, Attack Speed, Classification or Tamed; click the one already in use (or right-click any of
-  them) to reverse it
+- **Zone**: grouped into submenus by continent, with Instances for a creature found only inside a dungeon
+- **Level** is two small boxes (0 and 60 by default: every level); narrow it to a range and the creatures with no
+  level on file drop out, as a range on the website does
+- **Forever**: Added in Forever only (∞); **Favorites**: only your starred creatures
+- The search box narrows the results by name, same as everywhere else
 
 **Clear Filters**, at the top, resets everything on this tab, the search box and the Level boxes included.
 
-### Database Search (Top)
-
-An experimental second layout for the same tab, side by side with it for comparison: the same filters, but across
-the top as dropdowns (closer to the website's own layout) instead of a list on the left, with the matching creatures
-filling the full width underneath as a table (Creature, Family, Level, Attack Speed, Zone, Status), its column
-headers clickable to sort by them (click again to reverse). Family, Type, Classification and Ability can each have
-more than one thing checked at once; Diet and Taming pick one. Whichever layout is kept, the other (and its side
-tab) is removed.
+Each result is one dense, sortable line: a favorite star, the creature's name (with its usual marks), its family,
+unique and common ability icons (with the rank it teaches, in its corner), level, attack speed, zone and a **Map**
+button. Click a column heading to sort by it, click the same one again to reverse.
 
 ## ![Help](https://wow.zamimg.com/images/wow/icons/medium/inv_misc_questionmark.jpg) Help
 
@@ -209,8 +208,11 @@ layout:
 
 - **General**: the minimap icon, and remembering your selections between tabs and sessions
 - **Tooltips**: Pet Tooltips (tameable creatures and pets) and Pet Ability Tooltips (pet level and training points),
-  each on or off, with a checkbox for each of its lines (family, attack speed, tamed, abilities, ...)
-- **Visual**: the window's UI scale (50% to 150%) and resetting the tab order
+  each on or off, with a live preview and a checkbox for each of its lines (family, attack speed, tameable, tamed,
+  the tamed dot on the name, and abilities for Pet Tooltips; required pet level and training point cost for Pet
+  Ability Tooltips)
+- **Visual**: the window's UI scale (50% to 150%), the side tabs' own size (60% to 130%), a checkbox per side tab
+  to show or hide it, and resetting the tab order
 - **Collection**: Collect Mode (see below), and Send Name: put your character's name on the beasts you tame, to be
   credited on the website (off by default: your finds stay anonymous)
 - **Data Sharing**: who your collected finds are shared with (your shard, your zone, your group, the TrueshotLodge

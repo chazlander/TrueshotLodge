@@ -76,7 +76,7 @@ local TABS = {
     refresh = "RefreshLooks", details = "UpdateLookDetails", selection = "selectedLook" },
   { key = "BOUNTIES", label = L.BOUNTIES, title = L.BOUNTIES, icon = Window.BOUNTY_ICON,
     refresh = "RefreshBounties", details = "UpdateBountyDetails", selection = "selectedBounty" },
-  -- The website's Database Search icon (a bare FileDataID, as the Looks tab's): a creature link opens its profile,
+  -- The website's Search icon (a bare FileDataID, as the Looks tab's): a creature link opens its profile,
   -- so there is no "selection" of its own to remember. Filters across the top as dropdowns, as on the website
   -- (tab-search.lua); an earlier layout with the filters as rows down the left shared that same file name, kept
   -- beside this one to compare in game, then deleted once this one won out (key "SEARCHTOP": a leftover from when
@@ -472,7 +472,7 @@ function Window:OnHide()
 end
 
 -- The search row's plain place is pushed down by `drop` pixels while a tab has its own row above it (the Collected
--- Data tab's Clear Data button, the Database Search tab's Level boxes): 0 resets it. Whichever tab's own update
+-- Data tab's Clear Data button, the Search tab's Level boxes): 0 resets it. Whichever tab's own update
 -- function applies calls this after the plain reset below, so only one of them ever wins.
 function Window:SetSearchRowDrop(drop)
   local toggle, search, scrollBox = self.toggleButton, self.searchBox, self.scrollBox
@@ -532,7 +532,7 @@ function Window:UpdateTabs()
   self:UpdateClearButton()
   self:UpdateSearchTopBar()
   -- Stable and the pet profile fill the window beside the side tabs; the other tabs use the list and the details.
-  -- Database Search has no list of its own (its filters are the dropdown bar instead, tab-search.lua): the list
+  -- Search has no list of its own (its filters are the dropdown bar instead, tab-search.lua): the list
   -- stays hidden and the details pane widens to the full window, as if the list were never there.
   local stable, profile, home, fullWidth = self.tab == "STABLE", self.tab == "PET", self.tab == "HOME", self.tab == "SEARCHTOP"
   self.stable:SetShown(stable)
@@ -810,7 +810,7 @@ function Window:CreateFilterButtons(frame)
       if PlaySound and SOUNDKIT then
         PlaySound(DB.global[filter.key] and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON or SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_OFF)
       end
-      -- Database Search echoes the header's generic filters in its own Level, Zone and Favorites controls too, each
+      -- Search echoes the header's generic filters in its own Level, Zone and Favorites controls too, each
       -- way: turned on (tab-search.lua) sets the tab's own control to agree, so it stops silently disagreeing with
       -- the generic filter (still in force regardless); turned back off resets that control, rather than leaving it
       -- switched on with nothing left to explain why. Rares and Tamed have no equivalent control of their own on
@@ -1026,13 +1026,13 @@ function Window:SetCollapsed(category, key)
   end
 end
 
--- The shared details-pane widgets every tab but Database Search draws into (an icon, a name, a description, the
+-- The shared details-pane widgets every tab but Search draws into (an icon, a name, a description, the
 -- creature list, ...): shown by default, since every one of those tabs just fills in whichever ones it uses and
--- leaves the rest alone, the same way they always did -- Database Search (Top) is the only tab with no use for any
+-- leaves the rest alone, the same way they always did -- Search (Top) is the only tab with no use for any
 -- of them (its own dropdown bar and table fill the whole pane instead), so it is the only one that ever hides them.
 -- Reset here, before the tab's own refresh runs (each tab's own refresh calls its own "details" function directly,
 -- e.g. RefreshOptions calls UpdateOptionDetails itself -- Window:UpdateDetails below is a second, narrower entry
--- point tab-abilities.lua uses on its own, not the one every tab switch goes through), so leaving Database Search
+-- point tab-abilities.lua uses on its own, not the one every tab switch goes through), so leaving Search
 -- does not leave every other tab missing pieces.
 local SHARED_DETAILS_WIDGETS = { "iconButton", "name", "subtitle", "facts", "nameLink", "description", "mapButton",
   "miniMap", "npcLabel", "npcBox", "npcBar" }
@@ -1126,7 +1126,10 @@ function Window:CreateDetails(frame)
   self.facts = NewText(details, "GameFontHighlightSmall")
   self.facts:SetPoint("TOPLEFT", details, "TOPLEFT", FACTS_X, -(DETAILS_TOP + 4))
   self.facts:SetPoint("RIGHT", -20, 0)
-  self.facts:SetSpacing(3)
+  -- Wide enough for a line's own 18x18 icons (the Families tab's Diet row, Addon:FoodsText) to clear the line above
+  -- it: GameFontHighlightSmall's own line is narrower than that, so a plain-text line's spacing alone used to let
+  -- an icon line's top edge run into the row above.
+  self.facts:SetSpacing(8)
 
   self.name = NewText(details, "GameFontHighlightLarge")
 

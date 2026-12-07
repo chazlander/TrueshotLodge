@@ -278,7 +278,7 @@ function Window:UpdateFamilyDetails()
   local lines = {}
   local function add(line) if line then lines[#lines + 1] = line end end
   add(Line(L.TYPE, info.type or L.NONE))
-  add(Line(L.DIET, info.foods and #info.foods > 0 and table.concat(info.foods, ", ") or L.NONE))
+  add(Line(L.DIET, Addon:FoodsText(info.foods) or L.NONE))
   add(Line(L.TAMEABLE_NPCS, #FamilyCreatureIds(family)))
   self.facts:SetText(table.concat(lines, "\n"))
 

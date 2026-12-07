@@ -53,7 +53,7 @@ read_globals = {
   "ExecuteSlashCommand", "hash_SlashCmdList",
 
   -- Units
-  "UnitArmor", "UnitAttackPower", "UnitAttackSpeed", "UnitClassification", "UnitCreatureFamily", "UnitCreatureType",
+  "UnitArmor", "UnitAttackPower", "UnitAttackSpeed", "UnitAura", "UnitClassification", "UnitCreatureFamily", "UnitCreatureType",
   "UnitDamage", "UnitExists", "UnitFactionGroup", "UnitGUID", "UnitHealthMax", "UnitIsDead", "UnitIsPlayer", "UnitLevel",
   "UnitName", "UnitPlayerControlled", "UnitPowerMax", "UnitPowerType", "UnitReaction", "UnitResistance", "UnitSex",
   "UnitTokenFromGUID",

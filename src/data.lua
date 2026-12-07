@@ -65,6 +65,19 @@ function Addon:AttackSpeedText(speed, unconfirmed)
   return unconfirmed and Colors.Muted(text) or text
 end
 
+-- A family's diet as shown: each food's icon alone (Addon.TameableFoods, the game's FileDataID; the question mark
+-- for a food the data has no icon for), the size of the family icon (Window:InitStableRow's Swatch, 18x18), with no
+-- name text beside it. nil without any foods (a family whose food mask is 0).
+function Addon:FoodsText(foods)
+  if not foods or #foods == 0 then return nil end
+  local icons = Addon.TameableFoods or {}
+  local parts = {}
+  for _, food in ipairs(foods) do
+    parts[#parts + 1] = ("|T%s:18:18:0:0|t"):format(icons[food] or Addon.QUESTION_MARK_ICON)
+  end
+  return table.concat(parts, " ")
+end
+
 -- The attack speed tiers as abilities of their own, so the window can list them like the others (the data files
 -- have none: they belong to individual beasts). One per speed that has a spell, with every creature of that speed.
 -- `attack_speed` marks them; their only rank has the creatures in `npc_ids`.
@@ -187,7 +200,7 @@ local function PrepareNPC(id, npc)
 
   -- Diet and type are the family's.
   local family = Addon.TameableFamilies and Addon.TameableFamilies[npc.family]
-  npc.diet = family and family.foods and table.concat(family.foods, ", ") or nil
+  npc.diet = family and Addon:FoodsText(family.foods)
   npc.type = family and family.type or nil
 
   -- The ability ranks it teaches, by name then rank.
