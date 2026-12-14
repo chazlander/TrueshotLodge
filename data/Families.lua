@@ -20,5 +20,10 @@ Addon.TameableFamilies = {
   ["Wolf"] = { id = 1, icon = 132203, foods = { "Meat" }, type = "Ferocity" }
 }
 Addon.TameableFoods = {
-
+  ["Bread"] = "Interface\\AddOns\\TrueshotLodge\\media\\pet_food\\bread",
+  ["Cheese"] = "Interface\\AddOns\\TrueshotLodge\\media\\pet_food\\cheese",
+  ["Fish"] = "Interface\\AddOns\\TrueshotLodge\\media\\pet_food\\fish",
+  ["Fruit"] = "Interface\\AddOns\\TrueshotLodge\\media\\pet_food\\fruit",
+  ["Fungus"] = "Interface\\AddOns\\TrueshotLodge\\media\\pet_food\\fungus",
+  ["Meat"] = "Interface\\AddOns\\TrueshotLodge\\media\\pet_food\\meat"
 }

@@ -66,14 +66,19 @@ local function AddTamedLine(lines, npc)
   lines.add("tamed", L.TAMED, npc.tamed)
 end
 
--- The green dot the window's own creature lists use (pin-helper.lua, tab-pet.lua), added to the tooltip's own name
--- line (the game's, not ours) for a creature a TrueshotLodge hunter has tamed. Its own line (Options, Tooltips),
--- separate from the Tamed date (AddTamedLine).
-local function MarkTamedName(tooltip, npc)
-  if Addon:NPCMark(npc) ~= "tamed" or not Addon:TooltipShows("tamed_dot") then return end
+-- The dot/eye the window's own creature lists use (pin-helper.lua, tab-pet.lua), added to the tooltip's own name
+-- line (the game's, not ours): the green dot for a creature a TrueshotLodge hunter has tamed, the grey eye for one
+-- only seen in the wild. Its own line (Options, Tooltips), separate from the Tamed date (AddTamedLine). The eye
+-- needs the inline tint tab-pet.lua also uses (media/eye.tga is drawn white); the green dot's own texture is
+-- already the color it should be.
+local function MarkName(tooltip, npc)
+  local mark = Addon:NPCMark(npc)
+  if not mark or not Addon:TooltipShows("tamed_dot") then return end
   local nameLine = tooltip.GetName and _G[tooltip:GetName() .. "TextLeft1"]
   if not nameLine then return end
-  nameLine:SetText(("%s |T%s:12:12:0:0|t"):format(nameLine:GetText() or "", Addon.GREEN_DOT))
+  local icon = mark == "tamed" and ("|T%s:12:12:0:0|t"):format(Addon.GREEN_DOT)
+    or ("|T%s:12:12:0:0:32:32:0:32:0:32:157:157:157|t"):format(Addon.SIGHTED_EYE)
+  nameLine:SetText(("%s %s"):format(nameLine:GetText() or "", icon))
 end
 
 local function AddAbilityLines(lines, npc)
@@ -126,7 +131,7 @@ local function OnTooltipSetUnit(self, data)
   Addon:Debug("tooltip: npc found", id, npc.name)
 
   AddInfoLines(lines, unit, family or npc.family)
-  MarkTamedName(self, npc)
+  MarkName(self, npc)
   -- The game refused to tame it (the website's red Not tameable badge).
   if npc.not_tameable then
     lines.add("tameable", L.TAMEABLE, L.TAME_CHECK_NOT_TAMEABLE, Colors.Bad:GetRGB())

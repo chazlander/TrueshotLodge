@@ -22,6 +22,89 @@ function Helpers.NewText(parent, font, justify)
 end
 
 
+-- ----------------------------------------------------------------------------
+-- Debug borders (`/tsl debug borders`, Commands:HandleDebug): a colored outline around every frame and label in a
+-- pane, to check a layout's spacing without guessing from a screenshot.
+-- ----------------------------------------------------------------------------
+
+-- A different color per nesting depth, so a row's own icons (one depth deeper than its label) are easy to tell
+-- apart from the row itself, and from the column around them.
+Helpers.DEBUG_BORDER_COLORS = {
+  { 1, 0.2, 0.2 }, { 0.3, 1, 0.3 }, { 0.3, 0.6, 1 }, { 1, 1, 0.3 }, { 1, 0.3, 1 }, { 0.3, 1, 1 },
+}
+
+-- One region's own border: a frame of its own (a FontString or Texture cannot parent one, and `region` itself may
+-- already use every anchor point it has for its own content), anchored over `region` with SetAllPoints so the
+-- border tracks `region`'s real position and size however it ends up laid out. Cached on the region itself so a
+-- second pass over the same tree reuses it instead of layering borders on top of each other.
+function Helpers.DebugOutline(host, region, r, g, b)
+  if region.debugBorder then
+    region.debugBorder:Show()
+    return region.debugBorder
+  end
+  local border = CreateFrame("Frame", nil, host)
+  border:SetFrameLevel(host:GetFrameLevel() + 50)
+  border:SetAllPoints(region)
+  local function Edge()
+    local texture = border:CreateTexture(nil, "OVERLAY")
+    texture:SetColorTexture(r, g, b, 0.9)
+    return texture
+  end
+  local top, bottom, left, right = Edge(), Edge(), Edge(), Edge()
+  top:SetPoint("TOPLEFT")
+  top:SetPoint("TOPRIGHT")
+  top:SetHeight(1)
+  bottom:SetPoint("BOTTOMLEFT")
+  bottom:SetPoint("BOTTOMRIGHT")
+  bottom:SetHeight(1)
+  left:SetPoint("TOPLEFT")
+  left:SetPoint("BOTTOMLEFT")
+  left:SetWidth(1)
+  right:SetPoint("TOPRIGHT")
+  right:SetPoint("BOTTOMRIGHT")
+  right:SetWidth(1)
+  region.debugBorder = border
+  return border
+end
+
+-- Every shown frame and label under `root` (not plain textures: an icon's own texture is already inside its
+-- button's border), `host` parenting each one's border (root's own top-level frame, so they all share its frame
+-- strata). `out` collects every region borrowed a border, so the caller can hide them again later; capped at 400
+-- so a long creature list cannot make this take noticeably long or create thousands of textures. `skip`: frames
+-- never entered at all (a pooled scrolling list: its rows stay "shown" with unused sub-widgets even when empty
+-- for that row, which would otherwise outline as stray boxes that do not track anything real).
+function Helpers.DebugOutlineTree(host, root, colors, depth, seen, out, skip)
+  colors, depth, seen, out = colors or Helpers.DEBUG_BORDER_COLORS, depth or 0, seen or {}, out or {}
+  if not root or seen[root] or depth > 12 or #out >= 400 then return 0 end
+  if skip and skip[root] then return 0 end
+  if not (root.IsShown and root:IsShown()) then return 0 end
+  seen[root] = true
+  local count = 0
+  local kind = root.GetObjectType and root:GetObjectType()
+  if kind == "FontString" or root.GetFrameLevel then -- a label, or any real frame (not a plain texture)
+    local w, h = root:GetSize()
+    if w and w > 0 and h and h > 0 then
+      local color = colors[(depth % #colors) + 1]
+      Helpers.DebugOutline(host, root, color[1], color[2], color[3])
+      out[#out + 1] = root
+      count = count + 1
+    end
+  end
+  if root.GetChildren then
+    for _, child in ipairs({ root:GetChildren() }) do
+      count = count + Helpers.DebugOutlineTree(host, child, colors, depth + 1, seen, out, skip)
+    end
+  end
+  if root.GetRegions then
+    for _, region in ipairs({ root:GetRegions() }) do
+      if region.GetObjectType and region:GetObjectType() == "FontString" then
+        count = count + Helpers.DebugOutlineTree(host, region, colors, depth + 1, seen, out, skip)
+      end
+    end
+  end
+  return count
+end
+
 -- A panel with the window's dark background and inset border.
 function Helpers.CreatePanel(parent)
   local panel = CreateFrame("Frame", nil, parent)

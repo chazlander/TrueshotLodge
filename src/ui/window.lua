@@ -1126,9 +1126,9 @@ function Window:CreateDetails(frame)
   self.facts = NewText(details, "GameFontHighlightSmall")
   self.facts:SetPoint("TOPLEFT", details, "TOPLEFT", FACTS_X, -(DETAILS_TOP + 4))
   self.facts:SetPoint("RIGHT", -20, 0)
-  -- Wide enough for a line's own 18x18 icons (the Families tab's Diet row, Addon:FoodsText) to clear the line above
-  -- it: GameFontHighlightSmall's own line is narrower than that, so a plain-text line's spacing alone used to let
-  -- an icon line's top edge run into the row above.
+  -- A line's own default spacing reads as cramped for a multi-line facts block (the Abilities, Bounties, Help and
+  -- Trainers tabs); the Families tab's Diet row has its own icons (tab-families.lua's FillDietRow), not embedded
+  -- here, since an icon that tall inside this text would unbalance the gap to the lines around it.
   self.facts:SetSpacing(8)
 
   self.name = NewText(details, "GameFontHighlightLarge")

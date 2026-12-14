@@ -35,13 +35,18 @@ local function Store()
   return DB.char and DB.char.stable
 end
 
--- Cleans up what earlier versions saved: copies of a pet that was not loaded yet (named "Unknown") and experience of
--- 0 of 0 (read while the pet was changing). Once, at login.
+-- Cleans up what earlier versions saved: copies of a pet that was not loaded yet (named "Unknown"), experience of
+-- 0 of 0 (read while the pet was changing), and another class's pet (a warlock's Imp, say) from before SnapshotPet
+-- checked UnitIsBeast -- not a real tame, and not a family the data (or Addon:FamilyIcon and the like) knows. Once,
+-- at login.
 local function CleanUp()
   local store = Store()
   if not store then return end
   for key, copy in pairs(store.pets) do
     if copy.name == (UNKNOWNOBJECT or "Unknown") then
+      store.pets[key] = nil
+      if store.active == key then store.active = nil end
+    elseif copy.family and not (Addon.TameableFamilies and Addon.TameableFamilies[copy.family]) then
       store.pets[key] = nil
       if store.active == key then store.active = nil end
     elseif copy.stats and copy.stats.xp_max == 0 then
@@ -111,7 +116,11 @@ end
 -- Copies the pet that is out. Nothing is changed while its name or family are hidden by the game (in combat).
 function Stable:SnapshotPet()
   local store = Store()
-  if not (store and UnitExists("pet")) then return end
+  -- "pet" means any class's active pet, not only a hunter's: a warlock's Imp or a mage's Water Elemental shows up
+  -- on it too. PetFamily() falls back to whatever raw name the game gives a pet it does not recognize ("Imp"),
+  -- which would otherwise pass the name/family check below and get treated as a real tame. UnitIsBeast is the
+  -- actual thing that tells hunter pets apart from every other class's (collector.lua, training.lua use it too).
+  if not (store and UnitExists("pet") and Addon:UnitIsBeast("pet")) then return end
   local name = Addon:Plain(UnitName("pet"))
   local family = PetFamily()
   if not (name and family) or name == (UNKNOWNOBJECT or "Unknown") then return end
@@ -122,8 +131,10 @@ function Stable:SnapshotPet()
   entry.level = Number(UnitLevel("pet")) or entry.level
   entry.icon = Addon:FamilyIcon(family) or entry.icon
   -- Skipped while the pet has any aura: a buff like Frenzy (or a slow) would read as its own speed otherwise, and
-  -- the snapshot is taken often enough that a later one, with nothing up, catches the real number.
-  if not UnitAura("pet", 1) then
+  -- the snapshot is taken often enough that a later one, with nothing up, catches the real number. UnitAura, like
+  -- every client call here, goes through Call: this client does not always have it (it crashed outright for a
+  -- warlock's pet, not just a hunter's, so it is not this family or that one missing it).
+  if not Call(UnitAura, "pet", 1) then
     entry.attack_speed = Number((UnitAttackSpeed("pet"))) or entry.attack_speed
   end
   local now = ReadStats()
@@ -423,8 +434,10 @@ local function SnapshotSoon()
   local mine = token
   Stable:SnapshotPet()
   for _, delay in ipairs(READ_DELAYS) do
+    -- Safely here too: this runs on its own later, outside the pcall the caller wrapped the rest of SnapshotSoon
+    -- in, so an error in here was reaching the screen as a real Lua error instead of a quiet debug line.
     C_Timer.After(delay, function()
-      if mine == token then Stable:SnapshotPet() end
+      if mine == token then Safely(Stable.SnapshotPet, Stable) end
     end)
   end
 end

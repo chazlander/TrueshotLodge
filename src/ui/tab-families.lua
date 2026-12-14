@@ -62,7 +62,19 @@ end
 -- The ability icons of the details: each shows the game's own spell tooltip on hover
 -- ----------------------------------------------------------------------------
 
-local ICON_SIZE, ICON_GAP, ROW_GAP = 10, 2, 4
+-- One size throughout the details: the unique, common and passive ability icons, and Diet's own food icons (as the
+-- family icon beside each row of the list, Window:InitFamilyButton).
+local ICON_SIZE, ICON_GAP = 14, 2
+-- Both columns' own rows (left: Type, Diet; right: Family, Common, Passive): the same fixed gap under each other,
+-- so each column reads evenly regardless of a row's icons (see FillDietRow) -- used between every row, not only
+-- the first, so the rhythm down a column never changes partway.
+local FACTS_GAP = 8
+-- How far left of Window.facts' own column the right column starts: clear of the longest ability names (as long as
+-- "Demoralizing Screech"), so the two columns read as evenly spaced as the left column's own margin.
+local RIGHT_COLUMN_SHIFT = 55
+-- Both columns start this much further down than the name's own row, the same amount for each, so Type still lines
+-- up with Family (and Diet with Common) even though they are now a few pixels lower than the name's top.
+local COLUMN_Y_NUDGE = 4
 
 local function AbilityOnEnter(button)
   if button.spellId then SetSpellTooltip(button, button.spellId) end
@@ -86,9 +98,18 @@ local function IconButton(row, index)
   return button
 end
 
--- "Common Abilities: [] [] [] []": a label, then the abilities' icons on the same line.
-local function FillRow(row, label, abilities)
-  row.label:SetText(label .. ":")
+-- "Common: [] [] []": a label, then the abilities' icons on the same line, never their names (Family and Passive
+-- use the same row shape, stacked under each other: UpdateFamilyDetails). `emptyText`: shown instead of the icons
+-- rather than hiding the row entirely (Family's "Family: None"); without it an empty row is hidden (Common,
+-- Passive never show "None").
+local function FillRow(row, label, abilities, emptyText)
+  if #abilities == 0 and emptyText then
+    row.label:SetText(Line(label, emptyText))
+    for _, button in ipairs(row.icons or {}) do button:Hide() end
+    row:Show()
+    return
+  end
+  row.label:SetText(Colors.Label(label) .. ":")
   for index, ability in ipairs(abilities) do
     local button = IconButton(row, index)
     button.texture:SetTexture(ability.icon or QUESTION_MARK_ICON)
@@ -105,37 +126,104 @@ local function FillRow(row, label, abilities)
   row:SetShown(#abilities > 0)
 end
 
--- The details' own parts (made once, shown only on this tab: Window:UpdateTabs): the unique ability under the family
--- name (its icon and name), and right under it the rows of common and passive abilities.
+-- ----------------------------------------------------------------------------
+-- The Diet row's icons: real icon frames (as tab-stable.lua's own FoodIcon row), not an icon embedded inside
+-- Window.facts' text -- embedded there, an icon that size unbalances that fontstring's own line spacing (it
+-- crowds the line above and leaves too much room before the one below it) instead of sitting evenly under Type.
+-- ----------------------------------------------------------------------------
+
+local function FoodIconOnEnter(button)
+  GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
+  GameTooltip:SetText(button.foodName, 1, 1, 1)
+  GameTooltip:Show()
+end
+
+-- One of the Diet row's icons, pooled like the ability icons (IconButton): built once, repositioned as the
+-- selected family's foods change.
+local function FoodIcon(row, index)
+  row.icons = row.icons or {}
+  local button = row.icons[index]
+  if not button then
+    button = CreateFrame("Frame", nil, row)
+    button:SetSize(ICON_SIZE, ICON_SIZE)
+    button.texture = button:CreateTexture(nil, "ARTWORK")
+    button.texture:SetAllPoints()
+    button.texture:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    button:EnableMouse(true)
+    button:SetScript("OnEnter", FoodIconOnEnter)
+    button:SetScript("OnLeave", GameTooltip_Hide)
+    row.icons[index] = button
+  end
+  return button
+end
+
+-- "Diet: [] [] []": the label, then one icon per food, packed left to right after it (as FillRow does for the
+-- ability icons); "Diet: None" in plain text for a family with no foods.
+local function FillDietRow(row, foods)
+  local icons = Addon.TameableFoods or {}
+  if not foods or #foods == 0 then
+    row.label:SetText(Line(L.DIET, L.NONE))
+    for _, button in ipairs(row.icons or {}) do button:Hide() end
+    return
+  end
+  row.label:SetText(Colors.Label(L.DIET) .. ":")
+  for index, food in ipairs(foods) do
+    local button = FoodIcon(row, index)
+    button.texture:SetTexture(icons[food] or QUESTION_MARK_ICON)
+    button.foodName = food
+    button:ClearAllPoints()
+    if index == 1 then
+      button:SetPoint("LEFT", row.label, "RIGHT", 8, 0)
+    else
+      button:SetPoint("LEFT", row.icons[index - 1], "RIGHT", ICON_GAP, 0)
+    end
+    button:Show()
+  end
+  for index = #foods + 1, #row.icons do row.icons[index]:Hide() end
+end
+
+-- The details' own parts (made once, shown only on this tab: Window:UpdateTabs), two columns under the name: Type
+-- and Diet on the left, and Family (the unique ability), Common and Passive on the right.
 function Window:FamilyWidgets()
   if self.familyWidgets then return self.familyWidgets end
   local details = self.details
   local widgets = CreateFrame("Frame", nil, details)
   widgets:SetSize(1, 1)
 
-  local unique = CreateFrame("Button", nil, widgets)
-  unique:SetSize(ICON_SIZE, ICON_SIZE)
-  unique:SetPoint("TOPLEFT", self.name, "BOTTOMLEFT", 0, -4)
-  unique.texture = unique:CreateTexture(nil, "ARTWORK")
-  unique.texture:SetAllPoints()
-  unique.texture:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-  unique:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
-  unique:SetScript("OnEnter", AbilityOnEnter)
-  unique:SetScript("OnLeave", GameTooltip_Hide)
-  unique.label = unique:CreateFontString(nil, "OVERLAY", "GameFontNormal") -- as the rank under an ability's name
-  unique.label:SetPoint("LEFT", unique, "RIGHT", 6, 0)
-  widgets.unique = unique
+  -- Left column, under the name: Type, then Diet's own food icons (FillDietRow) the same fixed gap under it.
+  local type_ = Helpers.NewText(widgets, "GameFontHighlightSmall")
+  type_:SetPoint("TOPLEFT", self.name, "BOTTOMLEFT", 0, -4 - COLUMN_Y_NUDGE)
+  -- Clear of the right column (as SetTopWide bounds name/subtitle), which itself starts RIGHT_COLUMN_SHIFT left of
+  -- Window.facts' own column: keep the same margin between the columns as the right column moves.
+  type_:SetPoint("RIGHT", self.facts, "LEFT", -12 - RIGHT_COLUMN_SHIFT, 0)
+  widgets.type = type_
 
-  local abilities = CreateFrame("Frame", nil, widgets) -- placed under the unique ability (UpdateFamilyDetails)
+  local diet = CreateFrame("Frame", nil, widgets)
+  diet:SetHeight(ICON_SIZE)
+  diet.label = diet:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  diet.label:SetPoint("LEFT", 0, 0)
+  widgets.diet = diet
+
+  -- Right column, left of Window.facts' own column by RIGHT_COLUMN_SHIFT and the same few pixels below its own
+  -- top as the left column is below the name (COLUMN_Y_NUDGE: its text stays blank on this tab; everything here
+  -- anchors to its position instead, so this tab's layout never has to move the shared widget): Family (the
+  -- unique ability, just its icon, no name), then Common and Passive, each the same row shape (FillRow), all
+  -- three the same fixed gap apart so the column's rhythm never changes partway down it.
+  local abilities = CreateFrame("Frame", nil, widgets)
+  abilities:SetPoint("TOPLEFT", self.facts, "TOPLEFT", -RIGHT_COLUMN_SHIFT, -COLUMN_Y_NUDGE)
+  abilities:SetPoint("RIGHT", self.details, "RIGHT", -20, 0)
   local function NewRow()
     local row = CreateFrame("Frame", nil, abilities)
     row:SetHeight(ICON_SIZE)
-    row.label = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    -- The same font as Type and Diet's own labels (not a smaller one), so every row's label sits at the same
+    -- baseline and the column reads as one even column, not a mix of sizes.
+    row.label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     row.label:SetPoint("LEFT", 0, 0)
     return row
   end
-  abilities.common, abilities.passive = NewRow(), NewRow()
+  abilities.family, abilities.common, abilities.passive = NewRow(), NewRow(), NewRow()
   widgets.abilities = abilities
+
   self.familyWidgets = widgets
   return widgets
 end
@@ -265,57 +353,54 @@ function Window:UpdateFamilyDetails()
   local unique, common, passive = FamilyAbilities(family)
   self.icon:SetTexture(info.icon or QUESTION_MARK_ICON)
   self.name:SetText(Addon:FamilyLabel(family))
-  -- Under the name: the unique ability's icon and name (its tooltip on hover), or that it has none.
-  widgets.unique:SetShown(unique ~= nil)
-  if unique then
-    self.subtitle:SetText("")
-    widgets.unique.texture:SetTexture(unique.icon or QUESTION_MARK_ICON)
-    widgets.unique.spellId = unique.ranks[1] and unique.ranks[1].spell_id
-    widgets.unique.label:SetText(unique.name)
-  else
-    self.subtitle:SetText(L.NO_UNIQUE_ABILITY)
-  end
-  local lines = {}
-  local function add(line) if line then lines[#lines + 1] = line end end
-  add(Line(L.TYPE, info.type or L.NONE))
-  add(Line(L.DIET, Addon:FoodsText(info.foods) or L.NONE))
-  add(Line(L.TAMEABLE_NPCS, #FamilyCreatureIds(family)))
-  self.facts:SetText(table.concat(lines, "\n"))
+  self.subtitle:SetText("")
+  self.facts:SetText("") -- the right column anchors to its position instead (FamilyWidgets); its own text stays blank
 
-  -- Where the description goes: a row of common and one of passive ability icons.
+  -- Left column, under the name: Type, then Diet right under it, the same fixed gap below (not auto-flowed as one
+  -- multi-line fontstring: see FillDietRow).
+  widgets.type:SetText(Line(L.TYPE, info.type or L.NONE))
+  local diet = widgets.diet
+  FillDietRow(diet, info.foods)
+  diet:ClearAllPoints()
+  diet:SetPoint("TOPLEFT", widgets.type, "BOTTOMLEFT", 0, -FACTS_GAP)
+  -- A plain Frame (unlike an auto-sizing FontString) needs its width resolved too, or its whole rect -- and
+  -- everything anchored to it, like the label above -- never resolves and stays invisible though still "shown".
+  diet:SetPoint("RIGHT", self.facts, "LEFT", -12 - RIGHT_COLUMN_SHIFT, 0)
+
+  -- Right column: Family (just its icon, no name: FillRow never shows one), then Common and Passive, all three the
+  -- same fixed gap apart (FACTS_GAP) so the column's rhythm never changes partway down it.
   self.description:SetText("")
   self:PlaceDescription()
   local abilities = widgets.abilities
+  FillRow(abilities.family, L.FAMILY, unique and { unique } or {}, L.NONE)
   FillRow(abilities.common, L.COMMON, common)
   FillRow(abilities.passive, L.PASSIVE, passive)
   local y = 0
-  for _, line in ipairs({ abilities.common, abilities.passive }) do
+  for _, line in ipairs({ abilities.family, abilities.common, abilities.passive }) do
     line:ClearAllPoints()
     if line:IsShown() then
       line:SetPoint("TOPLEFT", abilities, "TOPLEFT", 0, -y)
       line:SetPoint("RIGHT", abilities, "RIGHT")
-      y = y + ICON_SIZE + ROW_GAP
+      y = y + ICON_SIZE + FACTS_GAP
     end
   end
   abilities:SetHeight(math.max(1, y))
-  -- Under the unique ability (or the line saying it has none), beside the family's icon.
-  abilities:ClearAllPoints()
-  abilities:SetPoint("TOPLEFT", unique and widgets.unique or self.subtitle, "BOTTOMLEFT", 0, -6)
-  abilities:SetPoint("RIGHT", self.details, "RIGHT", -20, 0)
 
-  -- The creatures start under whichever is lowest: the icon, the facts, or the ability rows (worked out from the
-  -- sizes, as the layout is not resolved yet).
+  -- The creatures start under whichever column runs lower: the icon, the left column (Type, Diet), or the right
+  -- column (Family, Common, Passive) -- worked out from the sizes, as the layout is not resolved yet.
   local top = Window.DETAILS_TOP
-  local nameBottom = top + 6 + (self.name:GetStringHeight() or 0) + 4
-  local uniqueHeight = unique and math.max(ICON_SIZE, widgets.unique.label:GetStringHeight() or 0)
-    or (self.subtitle:GetStringHeight() or 0)
-  local rowsBottom = nameBottom + uniqueHeight + 6 + y
+  local nameBottom = top + 6 + (self.name:GetStringHeight() or 0) + 4 + COLUMN_Y_NUDGE
+  local leftBottom = nameBottom + (widgets.type:GetStringHeight() or 0) + FACTS_GAP + diet:GetHeight()
+  local rightBottom = top + 4 + COLUMN_Y_NUDGE + y
   local iconBottom = top + self.iconButton:GetHeight()
-  local factsBottom = top + 4 + (self.facts:GetStringHeight() or 0)
   self.npcLabel:ClearAllPoints()
   self.npcLabel:SetPoint("TOPLEFT", self.details, "TOPLEFT", Window.DETAILS_LEFT,
-    -(math.max(iconBottom, factsBottom, rowsBottom) + 10))
+    -(math.max(iconBottom, leftBottom, rightBottom) + 10))
   self.npcLabel:SetPoint("RIGHT", self.details, "RIGHT", -20, 0)
 
+  -- The heading itself ("Tameable beasts (N)") is dropped: the count is already on the family's own row in the
+  -- list (Window:InitFamilyButton); only an empty list's own explanation (no match for the filters, or none at
+  -- all) is worth a line here.
   self:ShowBountyCreatures(row.creatures, L.FAMILY_CREATURES, L.FAMILY_NONE)
+  if #row.creatures > 0 then self.npcLabel:SetText("") end
 end

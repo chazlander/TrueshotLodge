@@ -32,7 +32,7 @@ Addon.TameableAbilities = {
     { spell_id = 16831, rank = 5, pet_level = 32, training_cost = 13, learn_id = 2975, npc_ids = { 4697, 5937, 263343, 259269, 7022 } },
     { spell_id = 16832, rank = 6, pet_level = 40, training_cost = 17, learn_id = 2976, npc_ids = { 5422, 922, 5268, 731, 1088, 5352 } },
     { spell_id = 3010, rank = 7, pet_level = 48, training_cost = 21, learn_id = 2977, npc_ids = { 5274, 8958, 7099, 14344, 14343, 7444, 8301, 9695, 1816 } },
-    { spell_id = 3009, rank = 8, pet_level = 56, training_cost = 25, learn_id = 3666, npc_ids = { 10806, 7445, 7456, 269276 } }
+    { spell_id = 3009, rank = 8, pet_level = 56, training_cost = 25, learn_id = 3666, npc_ids = { 10806, 7445, 7456, 269275, 269276 } }
   } },
   ["cower"] = { name = "Cower", learned_by = {}, ranks = {
     { spell_id = 1742, rank = 1, pet_level = 5, training_cost = 8, learn_id = 1747, npc_ids = { 3121, 1199, 1553, 2042, 251245, 3035, 2957, 253282, 3068, 276198, 2070, 2321, 3246 } },

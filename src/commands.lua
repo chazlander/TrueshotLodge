@@ -42,6 +42,7 @@ local DEBUG_COMMANDS = {
   { "tabs", "the parts of a side tab (a left-side one if any), to check its mirroring" },
   { "tabs art|mask|icon", "change how the left tabs are mirrored, live (art on/off, mask flip/keep/off, icon on/off)" },
   { "tabs right|left", "move the left tab column 1 pixel right or left, live" },
+  { "borders", "put a colored border around every frame and label in the details pane, to check its spacing (run again after changing the selection; \"borders off\" to clear them, \"borders all\" to include the creature list)" },
   { "shots [npc ids]", "open each tab in turn and take a screenshot of it, then pet profiles (the given creatures, or three samples)" },
 }
 
@@ -180,6 +181,35 @@ end
 
 function Debug.icon()
   return Addon:GetModule("Window"):DescribeIcon()
+end
+
+-- `/tsl debug borders [off|all]`: a colored border around every frame and label under the details pane (Helpers.
+-- DebugOutlineTree), to see a layout's real rects and gaps instead of guessing from a screenshot. Skips the
+-- creature list (self.npcBox/npcBar) by default: it is a pooled scrolling list whose rows stay "shown" with
+-- unused sub-widgets even when empty for that row, which outline as stray boxes that do not track anything real;
+-- "all" borders it anyway. Borders are anchored to their own region (SetAllPoints), so they track it live as the
+-- selection changes the layout; running the command again after that picks up anything new (a pooled ability icon
+-- that was not shown the first time) and hides any border left over from a region that is no longer shown.
+function Debug.borders(option)
+  local Window = Addon:GetModule("Window")
+  local Helpers = Addon:GetModule("Helpers")
+  for _, region in ipairs(Addon.debugBorderRegions or {}) do
+    if region.debugBorder and not (region.IsShown and region:IsShown()) then region.debugBorder:Hide() end
+  end
+  if option == "off" then
+    for _, region in ipairs(Addon.debugBorderRegions or {}) do
+      if region.debugBorder then region.debugBorder:Hide() end
+    end
+    Addon.debugBorderRegions = nil
+    return Say("borders: off")
+  end
+  if not (Window.details and Window.details:IsShown()) then
+    return Say("borders: open the window to a tab with details first")
+  end
+  local skip = option ~= "all" and { [Window.npcBox] = true, [Window.npcBar] = true } or nil
+  Addon.debugBorderRegions = {}
+  local count = Helpers.DebugOutlineTree(Window.details, Window.details, nil, 0, nil, Addon.debugBorderRegions, skip)
+  Say(("borders: outlined %d frames and labels in the details pane. Run it again after changing the selection; \"/tsl debug borders off\" clears them (\"borders all\" includes the creature list)."):format(count))
 end
 
 function Debug.tabs(option)

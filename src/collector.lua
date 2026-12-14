@@ -451,8 +451,14 @@ function Collector:Record(unit)
   local family, familyId, familyText = Addon:UnitFamily(unit)
   if not family then
     ignored[id] = true -- (reported once: the next sighting stops at the check above)
-    Addon:Debug("collector: ignored", UnitName(unit), "(" .. id .. "):",
-      familyText and ("family " .. familyText .. " is not in the data") or "no pet family")
+    -- Worth a line only when the game does call it some creature family we do not recognize (a real gap in the
+    -- data): almost everything else in the world has none at all (a humanoid, a critter, ...), which is not.
+    if familyText then
+      -- UnitName, like every unit value, can be "secret" in combat (the comment above Plain, a few lines down):
+      -- printing one as-is (even through Debug's own varargs) is the string conversion this debug line crashed on.
+      Addon:Debug("collector: ignored", Addon:Plain(UnitName(unit)), "(" .. id .. "): family", familyText,
+        "is not in the data")
+    end
     return
   end
   local creatureType, creatureTypeId = Addon:UnitCreatureType(unit)
@@ -612,7 +618,9 @@ function Collector:RecordTrainer()
   -- Only pet trainers (a stable master, for one, opens a trainer window that lists pet abilities too).
   local title = npcTitle(unit)
   if not isPetTrainer(id, title) then
-    return Addon:Debug("collector: not recording", tostring(UnitName(unit)), "-", title, "is no pet trainer")
+    -- tostring() on a secret unit value throws the same "string conversion" error UnitName(unit) alone would:
+    -- Addon:Plain first, as every unit value needs (the comment above Plain, a few lines down).
+    return Addon:Debug("collector: not recording", tostring(Addon:Plain(UnitName(unit))), "-", title, "is no pet trainer")
   end
 
   local trainers = DB.collected.trainers
@@ -994,8 +1002,10 @@ end
 
 -- Any aura on the pet right now (a buff like Frenzy, or a slowing debuff): either would read as a wrong attack speed,
 -- so a read while one is up skips updating it (READ_DELAYS gives later reads a chance once it has worn off).
+-- UnitAura is not on every client (it crashed stable.lua's own read of it, not just here): pcall covers that.
 local function PetHasAura()
-  return UnitAura("pet", 1) ~= nil
+  local ok, aura = pcall(UnitAura, "pet", 1)
+  return ok and aura ~= nil
 end
 
 -- The middle value once sorted, so one or two buffed/debuffed readings that slipped past the aura check (lag, or an
@@ -1182,7 +1192,7 @@ function Collector:Diagnose()
       local guid = UnitGUID(unit)
       local kind, _, _, _, _, id = strsplit("-", guid)
       local family, familyId, familyText = Addon:UnitFamily(unit)
-      return ("%s %s id=%s family=%s (%s) known=%s"):format(tostring(UnitName(unit)), kind, tostring(id),
+      return ("%s %s id=%s family=%s (%s) known=%s"):format(tostring(Addon:Plain(UnitName(unit))), kind, tostring(id),
         tostring(familyText), tostring(familyId), tostring(family ~= nil))
     end)
     say("  " .. tostring(unit) .. ":", ok and result or ("ERROR " .. tostring(result)))
